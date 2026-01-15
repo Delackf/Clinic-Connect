@@ -16,8 +16,8 @@ import { z } from "zod";
 
 export default function PatientsList() {
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("");
-  const { data: patients, isLoading } = usePatients({ search, category: categoryFilter || undefined });
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const { data: patients, isLoading } = usePatients({ search, category: categoryFilter === "all" ? undefined : categoryFilter });
   const { user } = useAuth();
   
   // Only nurses and doctors can add patients
@@ -52,7 +52,7 @@ export default function PatientsList() {
               </div>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Toutes catégories</SelectItem>
+              <SelectItem value="all">Toutes catégories</SelectItem>
               {PATIENT_CATEGORIES.map(cat => (
                 <SelectItem key={cat} value={cat} className="capitalize">
                   {cat.replace('_', ' ')}

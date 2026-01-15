@@ -253,7 +253,7 @@ function NewVisitDialog({ patientId, doctorId }: { patientId: number, doctorId: 
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Type de visite</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || "normale"}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner" />
@@ -404,7 +404,7 @@ function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, do
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || "repos"}>
                     <FormControl>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                     </FormControl>
