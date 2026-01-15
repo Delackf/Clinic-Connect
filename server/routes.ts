@@ -5,6 +5,27 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import PDFDocument from "pdfkit";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+// Configure multer for local storage
+const uploadDir = path.join(process.cwd(), "public", "uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const uploadStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, uploadDir);
+  },
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  },
+});
+
+const upload = multer({ storage: uploadStorage });
 
 async function seed() {
   const existingUser = await storage.getUserByUsername("main_doctor");
@@ -313,6 +334,14 @@ export async function registerRoutes(
     } catch (e) {
       res.status(404).json({ message: "Patient introuvable" });
     }
+  });
+
+  app.post("/api/upload", upload.single("file"), (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.file) return res.status(400).json({ message: "Aucun fichier téléchargé" });
+    
+    const filePath = `/uploads/${req.file.filename}`;
+    res.json({ url: filePath });
   });
 
   return httpServer;

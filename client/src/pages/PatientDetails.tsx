@@ -15,7 +15,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertVisitSchema, insertExemptionSchema, insertReferralSchema, EXEMPTION_TYPES, VISIT_TYPES } from "@shared/schema";
-import { Plus, Pill, Stethoscope, FileText, ExternalLink, Calendar, Syringe, Trash2, Camera, Loader2 } from "lucide-react";
+import { Plus, Pill, Stethoscope, FileText, ExternalLink, Calendar, Syringe, Trash2, Camera, Loader2, Upload } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -24,7 +24,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 const updatePatientImageSchema = z.object({
-  imageUrl: z.string().min(1, "Veuillez entrer une URL"),
+  imageUrl: z.string().optional(),
 });
 
 export default function PatientDetails() {
@@ -32,6 +32,7 @@ export default function PatientDetails() {
   const patientId = Number(params?.id);
   const { toast } = useToast();
   const [isImageDialogOpen, setIsImageDialogOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   
   const { data: patient, isLoading } = usePatient(patientId);
   const { data: visits } = usePatientVisits(patientId);
@@ -39,9 +40,38 @@ export default function PatientDetails() {
   const { data: referrals } = useRefers({ patientId });
   const { user } = useAuth();
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    setIsUploading(true);
+    try {
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) throw new Error("Échec du téléchargement");
+
+      const { url } = await res.json();
+      updatePatientImageMutation.mutate(url);
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const updatePatientImageMutation = useMutation({
     mutationFn: async (imageUrl: string) => {
-      const res = await apiRequest("PATCH", `/api/patients/${patientId}`, { imageUrl });
+      const res = await apiRequest("PATCH", `/api/patients/${patientId}/image`, { imageUrl });
       return res.json();
     },
     onSuccess: () => {
@@ -114,7 +144,35 @@ export default function PatientDetails() {
                   <DialogTitle>Modifier la photo du patient</DialogTitle>
                 </DialogHeader>
                 <Form {...imageForm}>
-                  <form onSubmit={imageForm.handleSubmit((data) => updatePatientImageMutation.mutate(data.imageUrl))} className="space-y-4">
+                  <form onSubmit={imageForm.handleSubmit((data) => updatePatientImageMutation.mutate(data.imageUrl || ""))} className="space-y-4">
+                    <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-muted rounded-lg hover:border-primary/50 transition-colors relative group">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileUpload}
+                        className="absolute inset-0 opacity-0 cursor-pointer z-10"
+                        disabled={isUploading}
+                      />
+                      <div className="flex flex-col items-center gap-2">
+                        {isUploading ? (
+                          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                        ) : (
+                          <Upload className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
+                        )}
+                        <p className="text-sm font-medium">Cliquez pour télécharger une photo</p>
+                        <p className="text-xs text-muted-foreground">JPG, PNG ou GIF (max. 5Mo)</p>
+                      </div>
+                    </div>
+
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">Ou via un lien</span>
+                      </div>
+                    </div>
+
                     <FormField
                       control={imageForm.control}
                       name="imageUrl"
@@ -132,8 +190,8 @@ export default function PatientDetails() {
                       )}
                     />
                     <DialogFooter>
-                      <Button type="submit" disabled={updatePatientImageMutation.isPending}>
-                        {updatePatientImageMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      <Button type="submit" disabled={updatePatientImageMutation.isPending || isUploading}>
+                        {(updatePatientImageMutation.isPending || isUploading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                         Enregistrer
                       </Button>
                     </DialogFooter>
