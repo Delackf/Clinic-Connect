@@ -113,7 +113,7 @@ export default function PatientDetails() {
                     <p className="text-foreground/90">{visit.diagnosis}</p>
                   </div>
                 </div>
-                {visit.medications.length > 0 && (
+                {visit.medications && visit.medications.length > 0 && (
                   <div className="bg-muted/20 p-4 rounded-lg border border-border/40">
                     <h4 className="text-sm font-semibold text-primary mb-3 flex items-center gap-2">
                       <Pill className="w-4 h-4" /> Ordonnance
