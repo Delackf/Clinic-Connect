@@ -1,0 +1,113 @@
+Je veux créer un système de gestion pour une clinique militaire utilisant Python et Flask, avec une interface 100% en français.
+
+Le système doit être conçu pour un environnement militaire (local, sécurisé, sans Internet) et doit gérer les fonctionnalités suivantes :
+
+1. **Utilisateurs et rôles :**
+   - Médecin Principal (main_doctor) : 
+     - Peut approuver toutes les exonérations et les transferts vers hôpitaux.
+     - Peut générer et signer des documents officiels (PDF).
+   - Médecin Secondaire (doctor) :
+     - Peut ajouter des visites et proposer des décisions médicales.
+     - Ne peut pas approuver.
+   - Dentiste (dentist) :
+     - Peut ajouter des visites dentaires.
+   - Secrétaire / Infirmier (nurse) :
+     - Peut enregistrer et modifier les patients.
+   - Authentification sécurisée avec mots de passe hachés et gestion des sessions.
+
+2. **Patients (patients) :**
+   - Nom, prénom
+   - Matricule militaire
+   - Grade
+   - Sexe
+   - Catégorie (élève officier, officier stagiaire, homme du rang, sous-officier cadre, officier cadre)
+   - Unité
+   - Chaque patient possède un **Dossier Médical** unique.
+
+3. **Filtrage et recherche avancée des patients :**
+   - Recherche par :
+     - Nom / prénom
+     - Matricule
+     - Grade
+     - Sexe
+     - Catégorie
+   - Filtres spéciaux :
+     - Patients ayant des exonérations actives
+     - Patients ayant déjà été référés vers un hôpital
+     - Période (dates)
+   - Interface claire avec filtres combinables.
+
+4. **Visites médicales (visits) :**
+   - Patient, médecin, date
+   - Type de visite (Normale / Urgence)
+   - Symptômes, diagnostic
+   - Historique complet dans le dossier médical.
+
+5. **Médicaments (medications) :**
+   - Liés à une visite
+   - Nom du médicament, posologie, durée.
+
+6. **Exonérations (exemptions) :**
+   - Type (Repos / Dispense de service)
+   - Date de début et de fin
+   - Statut (en attente / approuvée / refusée)
+   - Approuvée uniquement par le Médecin Principal
+   - Possibilité de :
+     - Générer une **exonération officielle en PDF**
+     - Stocker le PDF dans le dossier médical du patient
+     - Télécharger ou consulter le document à tout moment
+
+7. **Références vers hôpitaux (referrals) :**
+   - Nom de l’hôpital
+   - Date du rendez-vous
+   - Motif du transfert
+   - Statut (en attente / approuvé / refusé)
+   - Approuvé uniquement par le Médecin Principal
+   - Possibilité de générer une **lettre officielle de référence (PDF)**
+
+8. **Documents officiels (PDF) :**
+   - Génération automatique de documents PDF :
+     - Exonération médicale
+     - Lettre de transfert vers un hôpital
+   - Les documents doivent contenir :
+     - En-tête officiel
+     - Informations du patient
+     - Décision médicale
+     - Nom et fonction du médecin principal
+     - Date et numéro de document
+   - Sauvegarde automatique dans le dossier du patient.
+
+9. **Dossier Médical :**
+   - Vue complète par patient :
+     - Informations personnelles
+     - Historique des visites
+     - Médicaments
+     - Exonérations (PDF)
+     - Transferts vers hôpitaux (PDF)
+   - Accès selon les rôles.
+
+10. **Interface utilisateur :**
+    - Interface claire, professionnelle, responsive (Bootstrap).
+    - Tableau de bord différent selon le rôle.
+    - Pages dédiées :
+      - Recherche & filtres patients
+      - Dossier médical
+      - Approbations (Médecin Principal)
+      - Génération et consultation des documents PDF
+
+11. **Sécurité :**
+    - Application locale (localhost uniquement)
+    - Base de données SQLite
+    - Validation stricte des fichiers uploadés (PDF uniquement)
+    - Gestion des permissions par rôle
+    - Logs des actions importantes (approbations, documents générés)
+
+Génère-moi :
+- La structure complète du projet Flask
+- Les modèles de base de données (SQLite)
+- Le code Flask pour l’authentification et les rôles
+- Les routes pour la gestion des patients, visites, exonérations et transferts
+- Le système de filtrage avancé des patients
+- La génération des documents officiels PDF
+- Des templates HTML (Bootstrap) en français
+- Un code clair, commenté et expliqué étape par étape pour un débutant
