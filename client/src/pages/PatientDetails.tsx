@@ -24,7 +24,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 const updatePatientImageSchema = z.object({
-  imageUrl: z.string().url("Veuillez entrer une URL valide").or(z.literal("")),
+  imageUrl: z.string().min(1, "Veuillez entrer une URL"),
 });
 
 export default function PatientDetails() {
@@ -80,8 +80,18 @@ export default function PatientDetails() {
         <div className="flex gap-6 items-start z-10">
           <div className="relative group">
             <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl font-bold text-muted-foreground shadow-inner overflow-hidden">
-              {patient.imageUrl ? (
-                <img src={patient.imageUrl} alt={`${patient.firstName} ${patient.lastName}`} className="w-full h-full object-cover" />
+              {patient.imageUrl && patient.imageUrl.trim() !== "" ? (
+                <img 
+                  src={patient.imageUrl} 
+                  alt={`${patient.firstName} ${patient.lastName}`} 
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    if (!target.src.includes('ui-avatars.com')) {
+                      target.src = `https://ui-avatars.com/api/?name=${patient.firstName}+${patient.lastName}&background=random`;
+                    }
+                  }}
+                />
               ) : (
                 <>{patient.firstName[0]}{patient.lastName[0]}</>
               )}
@@ -114,6 +124,9 @@ export default function PatientDetails() {
                           <FormControl>
                             <Input {...field} placeholder="https://..." />
                           </FormControl>
+                          <p className="text-[10px] text-muted-foreground mt-1 leading-tight">
+                            <strong>Conseil:</strong> Pour Pinterest, faites un clic droit sur l'image &gt; "Copier l'adresse de l'image". Le رابط doit se terminer par .jpg أو .png.
+                          </p>
                           <FormMessage />
                         </FormItem>
                       )}

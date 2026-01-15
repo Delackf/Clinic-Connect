@@ -31,7 +31,7 @@ export const patients = pgTable("patients", {
   gender: text("gender").notNull(),
   category: text("category", { enum: PATIENT_CATEGORIES }).notNull(),
   unit: text("unit").notNull(), // Unité
-  imageUrl: text("image_url"),
+  imageUrl: text("image_url").default(""),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

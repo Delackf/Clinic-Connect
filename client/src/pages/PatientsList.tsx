@@ -10,7 +10,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertPatientSchema, PATIENT_CATEGORIES } from "@shared/schema";
+import { insertPatientSchema, PATIENT_CATEGORIES, patients } from "@shared/schema";
+import { createInsertSchema } from "drizzle-zod";
+
+const patientInsertSchema = createInsertSchema(patients).extend({
+  matricule: z.string().min(1, "Le matricule est requis"),
+  rank: z.string().min(1, "Le grade est requis"),
+  firstName: z.string().min(1, "Le prénom est requis"),
+  lastName: z.string().min(1, "Le nom est requis"),
+  unit: z.string().min(1, "L'unité est requise"),
+  imageUrl: z.string().optional(),
+}).omit({
+  id: true,
+  createdAt: true,
+});
 import { Search, Plus, UserPlus, Filter } from "lucide-react";
 import { z } from "zod";
 
@@ -113,8 +126,8 @@ function CreatePatientDialog() {
   const [open, setOpen] = useState(false);
   const { mutate, isPending } = useCreatePatient();
   
-  const form = useForm<z.infer<typeof insertPatientSchema>>({
-    resolver: zodResolver(insertPatientSchema),
+  const form = useForm<z.infer<typeof patientInsertSchema>>({
+    resolver: zodResolver(patientInsertSchema),
     defaultValues: {
       matricule: "",
       rank: "",
@@ -127,7 +140,7 @@ function CreatePatientDialog() {
     },
   });
 
-  const onSubmit = (data: z.infer<typeof insertPatientSchema>) => {
+  const onSubmit = (data: z.infer<typeof patientInsertSchema>) => {
     mutate(data, {
       onSuccess: () => {
         setOpen(false);
