@@ -303,5 +303,17 @@ export async function registerRoutes(
     generateReferralPdf(referral, res);
   });
 
+  app.patch("/api/patients/:id/image", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    const { imageUrl } = req.body;
+    try {
+      const patient = await storage.updatePatientImage(id, imageUrl);
+      res.json(patient);
+    } catch (e) {
+      res.status(404).json({ message: "Patient introuvable" });
+    }
+  });
+
   return httpServer;
 }

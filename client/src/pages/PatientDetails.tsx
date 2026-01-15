@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,20 +15,58 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertVisitSchema, insertExemptionSchema, insertReferralSchema, EXEMPTION_TYPES, VISIT_TYPES } from "@shared/schema";
-import { Plus, Pill, Stethoscope, FileText, ExternalLink, Calendar, Syringe, Trash2 } from "lucide-react";
+import { Plus, Pill, Stethoscope, FileText, ExternalLink, Calendar, Syringe, Trash2, Camera, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { StatusBadge } from "@/components/StatusBadge";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+const updatePatientImageSchema = z.object({
+  imageUrl: z.string().url("Veuillez entrer une URL valide").or(z.literal("")),
+});
 
 export default function PatientDetails() {
   const [, params] = useRoute("/patients/:id");
   const patientId = Number(params?.id);
+  const { toast } = useToast();
+  const [isImageDialogOpen, setIsImageDialogOpen] = useState(false);
   
   const { data: patient, isLoading } = usePatient(patientId);
   const { data: visits } = usePatientVisits(patientId);
   const { data: exemptions } = useExemptions({ patientId });
   const { data: referrals } = useRefers({ patientId });
   const { user } = useAuth();
+
+  const updatePatientImageMutation = useMutation({
+    mutationFn: async (imageUrl: string) => {
+      const res = await apiRequest("PATCH", `/api/patients/${patientId}`, { imageUrl });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/patients/${patientId}`] });
+      toast({
+        title: "Succès",
+        description: "La photo du patient a été mise à jour.",
+      });
+      setIsImageDialogOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erreur",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const imageForm = useForm<z.infer<typeof updatePatientImageSchema>>({
+    resolver: zodResolver(updatePatientImageSchema),
+    defaultValues: {
+      imageUrl: "",
+    },
+  });
 
   if (isLoading) return <div className="p-8 text-center">Chargement du dossier...</div>;
   if (!patient) return <div className="p-8 text-center text-red-500">Patient introuvable</div>;
@@ -40,12 +78,56 @@ export default function PatientDetails() {
         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
         
         <div className="flex gap-6 items-start z-10">
-          <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl font-bold text-muted-foreground shadow-inner overflow-hidden">
-            {patient.imageUrl ? (
-              <img src={patient.imageUrl} alt={`${patient.firstName} ${patient.lastName}`} className="w-full h-full object-cover" />
-            ) : (
-              <>{patient.firstName[0]}{patient.lastName[0]}</>
-            )}
+          <div className="relative group">
+            <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl font-bold text-muted-foreground shadow-inner overflow-hidden">
+              {patient.imageUrl ? (
+                <img src={patient.imageUrl} alt={`${patient.firstName} ${patient.lastName}`} className="w-full h-full object-cover" />
+              ) : (
+                <>{patient.firstName[0]}{patient.lastName[0]}</>
+              )}
+            </div>
+            <Dialog open={isImageDialogOpen} onOpenChange={setIsImageDialogOpen}>
+              <DialogTrigger asChild>
+                <Button 
+                  size="icon" 
+                  variant="secondary" 
+                  className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => {
+                    imageForm.setValue("imageUrl", patient.imageUrl || "");
+                  }}
+                >
+                  <Camera className="w-4 h-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Modifier la photo du patient</DialogTitle>
+                </DialogHeader>
+                <Form {...imageForm}>
+                  <form onSubmit={imageForm.handleSubmit((data) => updatePatientImageMutation.mutate(data.imageUrl))} className="space-y-4">
+                    <FormField
+                      control={imageForm.control}
+                      name="imageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>URL de la photo</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="https://..." />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <DialogFooter>
+                      <Button type="submit" disabled={updatePatientImageMutation.isPending}>
+                        {updatePatientImageMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                        Enregistrer
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-3">
