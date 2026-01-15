@@ -13,6 +13,8 @@ const loginSchema = z.object({
   password: z.string().min(1, "Le mot de passe est requis"),
 });
 
+import logoImg from "@assets/1768491192118_1768491349744.jpg";
+
 export default function Auth() {
   const { login, isLoggingIn } = useAuth();
   
@@ -36,8 +38,8 @@ export default function Auth() {
 
       <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none">
         <CardHeader className="space-y-4 text-center pb-8 pt-10">
-          <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/30 transform -rotate-6">
-            <Building2 className="w-8 h-8 text-primary-foreground" />
+          <div className="mx-auto w-24 h-24 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary/10 p-1">
+            <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
           </div>
           <div className="space-y-1">
             <CardTitle className="text-2xl font-bold tracking-tight text-primary font-display">

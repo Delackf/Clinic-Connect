@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import logoImg from "@assets/1768491192118_1768491349744.jpg";
+
 export function Sidebar() {
   const [location] = useLocation();
   const { user, logout } = useAuth();
@@ -32,12 +34,12 @@ export function Sidebar() {
     <div className="w-64 h-screen bg-card border-r border-border flex flex-col sticky top-0">
       <div className="p-6 border-b border-border/50">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
-            <Building2 className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-lg bg-white p-0.5 flex items-center justify-center shadow-sm">
+            <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
           </div>
           <div>
-            <h1 className="font-display font-bold text-lg leading-tight">C.M.M.S.</h1>
-            <p className="text-xs text-muted-foreground font-medium">Système Médical</p>
+            <h1 className="font-display font-bold text-lg leading-tight tracking-tight">C.M.M.S.</h1>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">Système Médical</p>
           </div>
         </div>
       </div>
