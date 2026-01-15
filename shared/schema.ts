@@ -19,6 +19,7 @@ export const users = pgTable("users", {
   role: text("role", { enum: ROLES }).notNull(),
   fullName: text("full_name").notNull(),
   title: text("title"), // e.g. "Médecin Colonel"
+  imageUrl: text("image_url"),
 });
 
 export const patients = pgTable("patients", {
@@ -30,6 +31,7 @@ export const patients = pgTable("patients", {
   gender: text("gender").notNull(),
   category: text("category", { enum: PATIENT_CATEGORIES }).notNull(),
   unit: text("unit").notNull(), // Unité
+  imageUrl: text("image_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

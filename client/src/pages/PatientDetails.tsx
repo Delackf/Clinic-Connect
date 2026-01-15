@@ -40,8 +40,12 @@ export default function PatientDetails() {
         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
         
         <div className="flex gap-6 items-start z-10">
-          <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl font-bold text-muted-foreground shadow-inner">
-            {patient.firstName[0]}{patient.lastName[0]}
+          <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl font-bold text-muted-foreground shadow-inner overflow-hidden">
+            {patient.imageUrl ? (
+              <img src={patient.imageUrl} alt={`${patient.firstName} ${patient.lastName}`} className="w-full h-full object-cover" />
+            ) : (
+              <>{patient.firstName[0]}{patient.lastName[0]}</>
+            )}
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-3">

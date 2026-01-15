@@ -123,6 +123,7 @@ function CreatePatientDialog() {
       gender: "M",
       category: "homme_rang",
       unit: "",
+      imageUrl: "",
     },
   });
 
@@ -254,6 +255,18 @@ function CreatePatientDialog() {
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="imageUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>URL de la photo</FormLabel>
+                  <FormControl><Input {...field} placeholder="https://..." /></FormControl>
                   <FormMessage />
                 </FormItem>
               )}
