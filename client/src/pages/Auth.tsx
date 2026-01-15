@@ -1,0 +1,102 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useAuth } from "@/hooks/use-auth";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Building2, ShieldCheck } from "lucide-react";
+
+const loginSchema = z.object({
+  username: z.string().min(1, "L'identifiant est requis"),
+  password: z.string().min(1, "Le mot de passe est requis"),
+});
+
+export default function Auth() {
+  const { login, isLoggingIn } = useAuth();
+  
+  const form = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      username: "",
+      password: "",
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof loginSchema>) => {
+    login(data);
+  };
+
+  return (
+    <div className="min-h-screen w-full flex items-center justify-center bg-muted/30 relative overflow-hidden">
+      {/* Decorative background elements */}
+      <div className="absolute top-0 left-0 w-full h-64 bg-primary skew-y-3 transform -translate-y-20 z-0" />
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl z-0" />
+
+      <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none">
+        <CardHeader className="space-y-4 text-center pb-8 pt-10">
+          <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/30 transform -rotate-6">
+            <Building2 className="w-8 h-8 text-primary-foreground" />
+          </div>
+          <div className="space-y-1">
+            <CardTitle className="text-2xl font-bold tracking-tight text-primary font-display">
+              Centre Médical Militaire
+            </CardTitle>
+            <CardDescription className="text-base">
+              Connectez-vous pour accéder au système
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="px-8 pb-10">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <FormField
+                control={form.control}
+                name="username"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground/80 font-medium">Identifiant</FormLabel>
+                    <FormControl>
+                      <Input placeholder="medecin.chef" {...field} className="h-11 bg-muted/30 border-muted-foreground/20 focus:border-primary focus:ring-primary/10" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground/80 font-medium">Mot de passe</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="••••••••" {...field} className="h-11 bg-muted/30 border-muted-foreground/20 focus:border-primary focus:ring-primary/10" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button 
+                type="submit" 
+                className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 transition-all" 
+                disabled={isLoggingIn}
+              >
+                {isLoggingIn ? "Connexion..." : (
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4" />
+                    Se connecter
+                  </span>
+                )}
+              </Button>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+      
+      <div className="absolute bottom-6 text-center w-full text-xs text-muted-foreground">
+        Système de gestion sécurisé • Accès réservé au personnel autorisé
+      </div>
+    </div>
+  );
+}

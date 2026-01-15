@@ -1,16 +1,307 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
+import { setupAuth, hashPassword } from "./auth";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import PDFDocument from "pdfkit";
+
+async function seed() {
+  const existingUser = await storage.getUserByUsername("main_doctor");
+  if (!existingUser) {
+    console.log("Seeding users...");
+    const password = await hashPassword("password123");
+    
+    await storage.createUser({ 
+      username: "main_doctor", 
+      password, 
+      role: "main_doctor", 
+      fullName: "Dr. Chef (Médecin Principal)", 
+      title: "Médecin Colonel" 
+    });
+
+    await storage.createUser({ 
+      username: "doctor", 
+      password, 
+      role: "doctor", 
+      fullName: "Dr. Martin (Médecin)", 
+      title: "Capitaine" 
+    });
+
+    await storage.createUser({ 
+      username: "dentist", 
+      password, 
+      role: "dentist", 
+      fullName: "Dr. Dent (Dentiste)", 
+      title: "Lieutenant" 
+    });
+
+    await storage.createUser({ 
+      username: "nurse", 
+      password, 
+      role: "nurse", 
+      fullName: "Infirmier Durant", 
+      title: "Adjudant" 
+    });
+    console.log("Seeding complete.");
+  }
+}
+
+function generateExemptionPdf(exemption: any, res: any) {
+  const doc = new PDFDocument();
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename=exoneration-${exemption.id}.pdf`);
+  
+  doc.pipe(res);
+
+  // Header
+  doc.fontSize(20).text('CLINIQUE MILITAIRE', { align: 'center' });
+  doc.fontSize(12).text('Service de Santé', { align: 'center' });
+  doc.moveDown();
+  doc.moveDown();
+
+  // Title
+  doc.fontSize(18).text('CERTIFICAT D\'EXONÉRATION MÉDICALE', { align: 'center', underline: true });
+  doc.moveDown();
+
+  // Content
+  doc.fontSize(12).text(`Je soussigné, ${exemption.doctor.fullName}, certifie avoir examiné :`);
+  doc.moveDown();
+  
+  doc.text(`Nom et Prénom : ${exemption.patient.firstName} ${exemption.patient.lastName}`);
+  doc.text(`Matricule : ${exemption.patient.matricule}`);
+  doc.text(`Grade : ${exemption.patient.rank}`);
+  doc.text(`Unité : ${exemption.patient.unit}`);
+  
+  doc.moveDown();
+  doc.text(`Et avoir prescrit un(e) ${exemption.type.toUpperCase()} pour une durée de :`);
+  doc.text(`Du : ${new Date(exemption.startDate).toLocaleDateString('fr-FR')}`);
+  doc.text(`Au : ${new Date(exemption.endDate).toLocaleDateString('fr-FR')}`);
+  
+  doc.moveDown();
+  doc.text(`Motif : ${exemption.reason}`);
+
+  doc.moveDown();
+  doc.moveDown();
+  
+  // Footer
+  doc.text(`Fait le ${new Date(exemption.createdAt).toLocaleDateString('fr-FR')}`, { align: 'right' });
+  doc.moveDown();
+  doc.text('Signature et Cachet', { align: 'right' });
+
+  doc.end();
+}
+
+function generateReferralPdf(referral: any, res: any) {
+  const doc = new PDFDocument();
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename=transfert-${referral.id}.pdf`);
+  
+  doc.pipe(res);
+
+  // Header
+  doc.fontSize(20).text('CLINIQUE MILITAIRE', { align: 'center' });
+  doc.moveDown();
+
+  // Title
+  doc.fontSize(18).text('LETTRE DE RÉFÉRENCE / TRANSFERT', { align: 'center', underline: true });
+  doc.moveDown();
+
+  // Content
+  doc.fontSize(12).text(`À l'attention du service des admissions de : ${referral.hospitalName}`);
+  doc.moveDown();
+  
+  doc.text(`Concerne le patient :`);
+  doc.text(`Nom/Prénom : ${referral.patient.firstName} ${referral.patient.lastName}`);
+  doc.text(`Matricule : ${referral.patient.matricule}`);
+  doc.moveDown();
+  
+  doc.text(`Motif du transfert :`);
+  doc.text(referral.reason);
+  
+  doc.moveDown();
+  doc.text(`Date de rendez-vous souhaitée : ${new Date(referral.appointmentDate).toLocaleDateString('fr-FR')}`);
+
+  doc.moveDown();
+  doc.text(`Médecin référent : ${referral.doctor.fullName}`);
+
+  doc.end();
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Setup Auth (Passport)
+  setupAuth(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Seed data
+  seed().catch(console.error);
+
+  // === API ROUTES ===
+
+  // Patients
+  app.get(api.patients.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { search, category, rank } = req.query;
+    
+    // Manual filtering for search since storage accepts explicit filters object
+    // In a real app we'd pass these down to storage properly
+    let patients = await storage.getPatients({ 
+      category: category as string, 
+      rank: rank as string 
+    });
+
+    if (search) {
+      const lowerSearch = (search as string).toLowerCase();
+      patients = patients.filter(p => 
+        p.lastName.toLowerCase().includes(lowerSearch) || 
+        p.firstName.toLowerCase().includes(lowerSearch) || 
+        p.matricule.toLowerCase().includes(lowerSearch)
+      );
+    }
+    
+    res.json(patients);
+  });
+
+  app.get(api.patients.get.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const patient = await storage.getPatient(Number(req.params.id));
+    if (!patient) return res.status(404).json({ message: "Patient introuvable" });
+    res.json(patient);
+  });
+
+  app.post(api.patients.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const input = api.patients.create.input.parse(req.body);
+      const patient = await storage.createPatient(input);
+      res.status(201).json(patient);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Erreur serveur" });
+    }
+  });
+
+  app.put(api.patients.update.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const patient = await storage.updatePatient(Number(req.params.id), req.body);
+    if (!patient) return res.status(404).json({ message: "Patient introuvable" });
+    res.json(patient);
+  });
+
+  // Visits
+  app.get(api.visits.listByPatient.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const visits = await storage.getVisitsByPatientId(Number(req.params.id));
+    res.json(visits);
+  });
+
+  app.post(api.visits.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { medications, ...visitData } = req.body;
+    const input = api.visits.create.input.parse({ ...visitData, medications });
+    
+    const visit = await storage.createVisit(
+      { ...visitData, doctorId: (req.user as any).id }, 
+      medications
+    );
+    res.status(201).json(visit);
+  });
+
+  // Exemptions
+  app.get(api.exemptions.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { status, patientId } = req.query;
+    const exemptions = await storage.getExemptions({ 
+      status: status as string,
+      patientId: patientId ? Number(patientId) : undefined
+    });
+    res.json(exemptions);
+  });
+
+  app.post(api.exemptions.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const input = api.exemptions.create.input.parse(req.body);
+    const exemption = await storage.createExemption({
+      ...input,
+      doctorId: (req.user as any).id,
+      status: "pending"
+    });
+    res.status(201).json(exemption);
+  });
+
+  app.patch(api.exemptions.updateStatus.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    // Only main_doctor can approve
+    if ((req.user as any).role !== 'main_doctor') {
+      return res.status(403).json({ message: "Seul le Médecin Principal peut approuver." });
+    }
+
+    const updated = await storage.updateExemptionStatus(Number(req.params.id), req.body.status);
+    res.json(updated);
+  });
+
+  app.get(api.exemptions.downloadPdf.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const exemption = await storage.getExemption(Number(req.params.id));
+    if (!exemption) return res.sendStatus(404);
+    
+    if (exemption.status !== 'approved') {
+       return res.status(403).send("Document non approuvé");
+    }
+
+    generateExemptionPdf(exemption, res);
+  });
+
+  // Referrals
+  app.get(api.referrals.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { status, patientId } = req.query;
+    const referrals = await storage.getReferrals({ 
+      status: status as string,
+      patientId: patientId ? Number(patientId) : undefined
+    });
+    res.json(referrals);
+  });
+
+  app.post(api.referrals.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const input = api.referrals.create.input.parse(req.body);
+    const referral = await storage.createReferral({
+      ...input,
+      doctorId: (req.user as any).id,
+      status: "pending"
+    });
+    res.status(201).json(referral);
+  });
+
+  app.patch(api.referrals.updateStatus.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    // Only main_doctor can approve
+    if ((req.user as any).role !== 'main_doctor') {
+      return res.status(403).json({ message: "Seul le Médecin Principal peut approuver." });
+    }
+
+    const updated = await storage.updateReferralStatus(Number(req.params.id), req.body.status);
+    res.json(updated);
+  });
+
+  app.get(api.referrals.downloadPdf.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const referral = await storage.getReferral(Number(req.params.id));
+    if (!referral) return res.sendStatus(404);
+    
+    if (referral.status !== 'approved') {
+       return res.status(403).send("Document non approuvé");
+    }
+
+    generateReferralPdf(referral, res);
+  });
 
   return httpServer;
 }

@@ -1,0 +1,273 @@
+import { useState } from "react";
+import { Link } from "wouter";
+import { usePatients, useCreatePatient } from "@/hooks/use-patients";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertPatientSchema, PATIENT_CATEGORIES } from "@shared/schema";
+import { Search, Plus, UserPlus, Filter } from "lucide-react";
+import { z } from "zod";
+
+export default function PatientsList() {
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const { data: patients, isLoading } = usePatients({ search, category: categoryFilter || undefined });
+  const { user } = useAuth();
+  
+  // Only nurses and doctors can add patients
+  const canAddPatient = user?.role !== 'main_doctor';
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-primary">Liste des Patients</h1>
+          <p className="text-muted-foreground">Gérer les dossiers médicaux du personnel.</p>
+        </div>
+        {canAddPatient && <CreatePatientDialog />}
+      </div>
+
+      <div className="flex gap-4 items-center bg-card p-4 rounded-xl border border-border/60 shadow-sm">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Rechercher par nom, matricule..." 
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 bg-muted/30 border-muted-foreground/20"
+          />
+        </div>
+        <div className="w-[200px]">
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="bg-muted/30 border-muted-foreground/20">
+              <div className="flex items-center gap-2">
+                <Filter className="w-4 h-4" />
+                <SelectValue placeholder="Catégorie" />
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Toutes catégories</SelectItem>
+              {PATIENT_CATEGORIES.map(cat => (
+                <SelectItem key={cat} value={cat} className="capitalize">
+                  {cat.replace('_', ' ')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border/60 bg-card shadow-sm overflow-hidden">
+        <Table>
+          <TableHeader className="bg-muted/30">
+            <TableRow>
+              <TableHead>Matricule</TableHead>
+              <TableHead>Grade</TableHead>
+              <TableHead>Nom & Prénom</TableHead>
+              <TableHead>Unité</TableHead>
+              <TableHead>Catégorie</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-24 text-center">Chargement...</TableCell>
+              </TableRow>
+            ) : patients?.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">Aucun patient trouvé</TableCell>
+              </TableRow>
+            ) : (
+              patients?.map((patient) => (
+                <TableRow key={patient.id} className="hover:bg-muted/30 transition-colors">
+                  <TableCell className="font-mono text-sm">{patient.matricule}</TableCell>
+                  <TableCell className="font-medium">{patient.rank}</TableCell>
+                  <TableCell>{patient.lastName} {patient.firstName}</TableCell>
+                  <TableCell>{patient.unit}</TableCell>
+                  <TableCell className="capitalize text-muted-foreground">{patient.category.replace('_', ' ')}</TableCell>
+                  <TableCell className="text-right">
+                    <Link href={`/patients/${patient.id}`}>
+                      <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary">
+                        Voir Dossier
+                      </Button>
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+function CreatePatientDialog() {
+  const [open, setOpen] = useState(false);
+  const { mutate, isPending } = useCreatePatient();
+  
+  const form = useForm<z.infer<typeof insertPatientSchema>>({
+    resolver: zodResolver(insertPatientSchema),
+    defaultValues: {
+      matricule: "",
+      rank: "",
+      firstName: "",
+      lastName: "",
+      gender: "M",
+      category: "homme_rang",
+      unit: "",
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof insertPatientSchema>) => {
+    mutate(data, {
+      onSuccess: () => {
+        setOpen(false);
+        form.reset();
+      },
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="gap-2 shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all">
+          <UserPlus className="w-4 h-4" />
+          Nouveau Patient
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Créer un dossier patient</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="matricule"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Matricule</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="rank"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Grade</FormLabel>
+                    <FormControl><Input {...field} placeholder="Ex: Caporal" /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="lastName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nom</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Prénom</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="unit"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Unité</FormLabel>
+                    <FormControl><Input {...field} placeholder="Ex: 1er Bataillon" /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="gender"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sexe</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="M">Masculin</SelectItem>
+                        <SelectItem value="F">Féminin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Catégorie</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionner une catégorie" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {PATIENT_CATEGORIES.map(cat => (
+                        <SelectItem key={cat} value={cat} className="capitalize">
+                          {cat.replace('_', ' ')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Création..." : "Créer Dossier"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
