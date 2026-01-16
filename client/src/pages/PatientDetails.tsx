@@ -295,7 +295,7 @@ export default function PatientDetails() {
           <div className="grid gap-4">
             {exemptions?.map((exemption) => (
               <Card key={exemption.id} className="border-border/60">
-                <CardContent className="flex items-center justify-between p-6">
+                <div className="flex items-center justify-between p-6">
                   <div>
                     <div className="flex items-center gap-3 mb-2">
                       <h3 className="font-semibold text-lg capitalize">{exemption.type}</h3>
@@ -305,15 +305,31 @@ export default function PatientDetails() {
                       Du {format(new Date(exemption.startDate), "dd/MM/yyyy")} au {format(new Date(exemption.endDate), "dd/MM/yyyy")}
                     </p>
                     <p className="text-sm">Motif: {exemption.reason}</p>
+                    {exemption.officialPdfUrl && (
+                      <p className="text-xs text-primary font-medium mt-2 flex items-center gap-1">
+                        <FileText className="w-3 h-3" /> Document officiel disponible
+                      </p>
+                    )}
                   </div>
-                  {exemption.status === 'approved' && (
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={`/api/exemptions/${exemption.id}/pdf`} target="_blank" rel="noreferrer">
-                        PDF
-                      </a>
-                    </Button>
-                  )}
-                </CardContent>
+                  <div className="flex gap-2">
+                    {user?.role === 'main_doctor' && exemption.status === 'approved' && (
+                      <OfficializeDialog exemptionId={exemption.id} />
+                    )}
+                    {exemption.officialPdfUrl ? (
+                      <Button variant="default" size="sm" asChild>
+                        <a href={exemption.officialPdfUrl} target="_blank" rel="noreferrer">
+                          <FileText className="w-4 h-4 mr-2" /> PDF Officiel
+                        </a>
+                      </Button>
+                    ) : exemption.status === 'approved' && (
+                      <Button variant="outline" size="sm" asChild>
+                        <a href={`/api/exemptions/${exemption.id}/pdf`} target="_blank" rel="noreferrer">
+                          PDF Brouillon
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </Card>
             ))}
             {exemptions?.length === 0 && <p className="text-center text-muted-foreground py-8">Aucune demande d'exonération.</p>}
@@ -350,6 +366,98 @@ export default function PatientDetails() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function OfficializeDialog({ exemptionId }: { exemptionId: number }) {
+  const [open, setOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const { toast } = useToast();
+
+  const officializeMutation = useMutation({
+    mutationFn: async (pdfUrl: string) => {
+      const res = await apiRequest("PATCH", `/api/exemptions/${exemptionId}/pdf-url`, { pdfUrl });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.exemptions.list.path] });
+      toast({ title: "Document officialisé", description: "Le PDF officiel a été enregistré." });
+      setOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const handlePdfUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== "application/pdf") {
+      toast({ title: "Format invalide", description: "Veuillez sélectionner un fichier PDF.", variant: "destructive" });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    setIsUploading(true);
+    try {
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) throw new Error("Échec du téléchargement");
+
+      const { url } = await res.json();
+      officializeMutation.mutate(url);
+    } catch (error: any) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="gap-2">
+          <Upload className="w-4 h-4" /> Officialiser
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Officialiser l'exonération</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          <p className="text-sm text-muted-foreground">
+            Téléchargez le document officiel signé et cacheté au format PDF.
+          </p>
+          <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-muted rounded-lg hover:border-primary/50 transition-colors relative group">
+            <input
+              type="file"
+              accept=".pdf"
+              onChange={handlePdfUpload}
+              className="absolute inset-0 opacity-0 cursor-pointer z-10"
+              disabled={isUploading || officializeMutation.isPending}
+            />
+            <div className="flex flex-col items-center gap-2">
+              {isUploading || officializeMutation.isPending ? (
+                <Loader2 className="w-8 h-8 text-primary animate-spin" />
+              ) : (
+                <Upload className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
+              )}
+              <p className="text-sm font-medium">Cliquez pour choisir le PDF</p>
+              <p className="text-xs text-muted-foreground">Fichier PDF uniquement (max. 10Mo)</p>
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

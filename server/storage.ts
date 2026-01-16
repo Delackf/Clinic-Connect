@@ -29,7 +29,7 @@ export interface IStorage {
   getExemption(id: number): Promise<(Exemption & { patient: Patient, doctor: User }) | undefined>;
   createExemption(exemption: InsertExemption): Promise<Exemption>;
   updateExemptionStatus(id: number, status: string): Promise<Exemption>;
-
+  updateExemptionPdf(id: number, pdfUrl: string): Promise<Exemption>;
   // Referrals
   getReferrals(filters?: { status?: string, patientId?: number }): Promise<(Referral & { patient: Patient, doctor: User })[]>;
   getReferral(id: number): Promise<(Referral & { patient: Patient, doctor: User }) | undefined>;
@@ -157,6 +157,15 @@ export class DatabaseStorage implements IStorage {
       .set({ status: status as any })
       .where(eq(exemptions.id, id))
       .returning();
+    return updated;
+  }
+
+  async updateExemptionPdf(id: number, officialPdfUrl: string): Promise<Exemption> {
+    const [updated] = await db.update(exemptions)
+      .set({ officialPdfUrl })
+      .where(eq(exemptions.id, id))
+      .returning();
+    if (!updated) throw new Error("Exonération introuvable");
     return updated;
   }
 

@@ -62,6 +62,7 @@ export const exemptions = pgTable("exemptions", {
   endDate: date("end_date").notNull(),
   status: text("status", { enum: STATUSES }).default("pending").notNull(),
   reason: text("reason").notNull(),
+  officialPdfUrl: text("official_pdf_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

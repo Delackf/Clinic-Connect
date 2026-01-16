@@ -324,6 +324,24 @@ export async function registerRoutes(
     generateReferralPdf(referral, res);
   });
 
+  app.patch("/api/exemptions/:id/pdf-url", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    // Only main_doctor can upload official PDF
+    if ((req.user as any).role !== 'main_doctor') {
+      return res.status(403).json({ message: "Seul le Médecin Principal peut officialiser." });
+    }
+
+    const id = parseInt(req.params.id);
+    const { pdfUrl } = req.body;
+    try {
+      const exemption = await storage.updateExemptionPdf(id, pdfUrl);
+      res.json(exemption);
+    } catch (e) {
+      res.status(404).json({ message: "Exonération introuvable" });
+    }
+  });
+
   app.patch("/api/patients/:id/image", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const id = parseInt(req.params.id);

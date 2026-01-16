@@ -1,5 +1,39 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes";
+import { z } from "zod";
+
+export const api = {
+  patients: {
+    list: { path: "/api/patients", method: "GET" as const, responses: { 200: z.array(z.any()) } },
+    get: { path: "/api/patients/:id", method: "GET" as const, responses: { 200: z.any() } },
+    create: { path: "/api/patients", method: "POST" as const, responses: { 201: z.any() } },
+    update: { path: "/api/patients/:id", method: "PUT" as const, responses: { 200: z.any() } },
+  },
+  visits: {
+    listByPatient: { path: "/api/patients/:id/visits", method: "GET" as const, responses: { 200: z.array(z.any()) } },
+    create: { path: "/api/visits", method: "POST" as const, input: z.any(), responses: { 201: z.any() } },
+  },
+  exemptions: {
+    list: { path: "/api/exemptions", method: "GET" as const, responses: { 200: z.array(z.any()) } },
+    create: { path: "/api/exemptions", method: "POST" as const, input: z.any(), responses: { 201: z.any() } },
+    updateStatus: { path: "/api/exemptions/:id/status", method: "PATCH" as const, responses: { 200: z.any() } },
+    downloadPdf: { path: "/api/exemptions/:id/pdf", method: "GET" as const },
+  },
+  referrals: {
+    list: { path: "/api/referrals", method: "GET" as const, responses: { 200: z.array(z.any()) } },
+    create: { path: "/api/referrals", method: "POST" as const, input: z.any(), responses: { 201: z.any() } },
+    updateStatus: { path: "/api/referrals/:id/status", method: "PATCH" as const, responses: { 200: z.any() } },
+    downloadPdf: { path: "/api/referrals/:id/pdf", method: "GET" as const },
+  }
+};
+
+export const buildUrl = (path: string, params: Record<string, any>) => {
+  let url = path;
+  for (const [key, value] of Object.entries(params)) {
+    url = url.replace(`:${key}`, value.toString());
+  }
+  return url;
+};
+
 import { type CreateVisitRequest, type InsertExemption, type InsertReferral, type InsertPatient } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
