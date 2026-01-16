@@ -313,7 +313,8 @@ export async function registerRoutes(
       return res.status(403).json({ message: "Seul le Médecin Principal peut approuver." });
     }
 
-    const updated = await storage.updateReferralStatus(Number(req.params.id), req.body.status);
+    const { status } = req.body;
+    const updated = await storage.updateReferralStatus(Number(req.params.id), status);
     res.json(updated);
   });
 
