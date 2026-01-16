@@ -138,7 +138,7 @@ export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertPatientSchema = createInsertSchema(patients).omit({ id: true, createdAt: true });
 export const insertVisitSchema = createInsertSchema(visits).omit({ id: true });
 export const insertMedicationSchema = createInsertSchema(medications).omit({ id: true });
-export const insertExemptionSchema = createInsertSchema(exemptions).omit({ id: true, createdAt: true, status: true });
+export const insertExemptionSchema = createInsertSchema(exemptions).omit({ id: true, createdAt: true });
 export const insertReferralSchema = createInsertSchema(referrals).omit({ id: true, createdAt: true, status: true });
 
 // === TYPES ===

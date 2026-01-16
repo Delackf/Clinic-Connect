@@ -630,6 +630,10 @@ function NewVisitDialog({ patientId, doctorId }: { patientId: number, doctorId: 
 
 function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, doctorId: number }) {
   const [open, setOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [officialPdfUrl, setOfficialPdfUrl] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { toast } = useToast();
   const { mutate, isPending } = useCreateExemption();
   
   const form = useForm<z.infer<typeof insertExemptionSchema>>({
@@ -644,11 +648,43 @@ function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, do
     },
   });
 
+  const handlePdfUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== "application/pdf") {
+      toast({ title: "Format invalide", description: "Veuillez sélectionner un fichier PDF.", variant: "destructive" });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    setIsUploading(true);
+    try {
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) throw new Error("Échec du téléchargement");
+
+      const { url } = await res.json();
+      setOfficialPdfUrl(url);
+      toast({ title: "Succès", description: "Le document PDF a été joint." });
+    } catch (error: any) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const onSubmit = (data: z.infer<typeof insertExemptionSchema>) => {
-    mutate(data, {
+    mutate({ ...data, officialPdfUrl }, {
       onSuccess: () => {
         setOpen(false);
         form.reset();
+        setOfficialPdfUrl(null);
       },
     });
   };
@@ -660,12 +696,12 @@ function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, do
           <FileText className="w-4 h-4" /> Exonération
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Demande d'Exonération</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
             <FormField
               control={form.control}
               name="type"
@@ -717,8 +753,39 @@ function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, do
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full" disabled={isPending}>
-              {isPending ? "Envoi..." : "Soumettre la demande"}
+
+            {user?.role === 'main_doctor' && (
+              <div className="space-y-2">
+                <FormLabel>Version PDF officielle (Signée/Cachetée)</FormLabel>
+                <div className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-muted rounded-lg hover:border-primary/50 transition-colors relative group">
+                  <input
+                    type="file"
+                    accept=".pdf"
+                    onChange={handlePdfUpload}
+                    className="absolute inset-0 opacity-0 cursor-pointer z-10"
+                    disabled={isUploading}
+                  />
+                  <div className="flex flex-col items-center gap-2">
+                    {isUploading ? (
+                      <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                    ) : (
+                      <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
+                    )}
+                    {officialPdfUrl ? (
+                      <p className="text-sm font-medium text-primary flex items-center gap-1">
+                        <FileText className="w-4 h-4" /> Document joint
+                      </p>
+                    ) : (
+                      <p className="text-sm font-medium">Cliqueز لرفع ملف PDF</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <Button type="submit" className="w-full" disabled={isPending || isUploading}>
+              {(isPending || isUploading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Soumettre la demande
             </Button>
           </form>
         </Form>

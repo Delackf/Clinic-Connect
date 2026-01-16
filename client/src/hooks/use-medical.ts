@@ -147,7 +147,7 @@ export function useCreateExemption() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (data: InsertExemption) => {
+    mutationFn: async (data: InsertExemption & { officialPdfUrl?: string | null }) => {
       const res = await fetch(api.exemptions.create.path, {
         method: api.exemptions.create.method,
         headers: { "Content-Type": "application/json" },
@@ -158,7 +158,7 @@ export function useCreateExemption() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.exemptions.list.path] });
-      toast({ title: "Demande envoyée", description: "L'exonération est en attente de validation." });
+      toast({ title: "Demande envoyée", description: "L'exonération a été enregistrée." });
     },
   });
 }
