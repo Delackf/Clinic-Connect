@@ -1,10 +1,11 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useExemptions, useRefers, usePatients } from "@/hooks/use-medical";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, Users, FileCheck, ClipboardList, AlertCircle, CalendarClock } from "lucide-react";
+import { Activity, Users, FileCheck, ClipboardList, AlertCircle, CalendarClock, ChevronRight } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { Link } from "wouter";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -29,61 +30,76 @@ export default function Dashboard() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          title="Patients Enregistrés" 
-          value={totalPatients} 
-          icon={Users} 
-          trend="Total"
-          className="bg-white"
-        />
-        <StatCard 
-          title="Exonérations Actives" 
-          value={activeExemptions} 
-          icon={FileCheck} 
-          trend="En cours"
-          className="bg-white"
-        />
-        <StatCard 
-          title="Attente Validation" 
-          value={pendingExemptions} 
-          icon={AlertCircle} 
-          trend="Exonérations"
-          active={pendingExemptions > 0}
-          className="bg-white"
-        />
-        <StatCard 
-          title="Transferts Attente" 
-          value={pendingReferrals} 
-          icon={CalendarClock} 
-          trend="Hôpital"
-          active={pendingReferrals > 0}
-          className="bg-white"
-        />
+        <Link href="/patients" className="block hover:no-underline">
+          <StatCard 
+            title="Patients Enregistrés" 
+            value={totalPatients} 
+            icon={Users} 
+            trend="Total"
+            className="bg-white hover-elevate cursor-pointer border-primary/20"
+          />
+        </Link>
+        <Link href="/validations" className="block hover:no-underline">
+          <StatCard 
+            title="Exonérations Actives" 
+            value={activeExemptions} 
+            icon={FileCheck} 
+            trend="En cours"
+            className="bg-white hover-elevate cursor-pointer border-green-200"
+          />
+        </Link>
+        <Link href="/validations" className="block hover:no-underline">
+          <StatCard 
+            title="Attente Validation" 
+            value={pendingExemptions} 
+            icon={AlertCircle} 
+            trend="Exonérations"
+            active={pendingExemptions > 0}
+            className="bg-white hover-elevate cursor-pointer border-amber-200"
+          />
+        </Link>
+        <Link href="/validations" className="block hover:no-underline">
+          <StatCard 
+            title="Transferts Attente" 
+            value={pendingReferrals} 
+            icon={CalendarClock} 
+            trend="Hôpital"
+            active={pendingReferrals > 0}
+            className="bg-white hover-elevate cursor-pointer border-blue-200"
+          />
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Recent Activity / Pending Actions */}
         <Card className="shadow-sm border-border/60">
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between pb-2 gap-2">
             <CardTitle className="flex items-center gap-2 text-lg">
               <ClipboardList className="w-5 h-5 text-primary" />
               Dernières Exonérations
             </CardTitle>
+            <Link href="/validations">
+              <span className="text-xs text-primary hover:underline cursor-pointer flex items-center shrink-0">
+                Tout voir <ChevronRight className="w-3 h-3 ml-1" />
+              </span>
+            </Link>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {exemptions?.slice(0, 5).map((exemption) => (
-                <div key={exemption.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50 hover:bg-muted/50 transition-colors">
-                  <div className="flex flex-col">
-                    <span className="font-medium text-sm">
-                      {exemption.patient.rank} {exemption.patient.lastName} {exemption.patient.firstName}
-                    </span>
-                    <span className="text-xs text-muted-foreground capitalize">
-                      {exemption.type} • {format(new Date(exemption.createdAt!), "d MMM yyyy", { locale: fr })}
-                    </span>
+                <Link key={exemption.id} href={`/patients/${exemption.patientId}`}>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50 hover:bg-muted/50 transition-colors cursor-pointer group">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-sm group-hover:text-primary transition-colors">
+                        {exemption.patient.rank} {exemption.patient.lastName} {exemption.patient.firstName}
+                      </span>
+                      <span className="text-xs text-muted-foreground capitalize">
+                        {exemption.type} • {format(new Date(exemption.createdAt!), "d MMM yyyy", { locale: fr })}
+                      </span>
+                    </div>
+                    <StatusBadge status={exemption.status as any} />
                   </div>
-                  <StatusBadge status={exemption.status as any} />
-                </div>
+                </Link>
               ))}
               {(!exemptions || exemptions.length === 0) && (
                 <div className="text-center py-8 text-muted-foreground text-sm">Aucune activité récente</div>
@@ -93,26 +109,33 @@ export default function Dashboard() {
         </Card>
 
         <Card className="shadow-sm border-border/60">
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between pb-2 gap-2">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Activity className="w-5 h-5 text-primary" />
               Derniers Transferts
             </CardTitle>
+            <Link href="/validations">
+              <span className="text-xs text-primary hover:underline cursor-pointer flex items-center shrink-0">
+                Tout voir <ChevronRight className="w-3 h-3 ml-1" />
+              </span>
+            </Link>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {referrals?.slice(0, 5).map((referral) => (
-                <div key={referral.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50 hover:bg-muted/50 transition-colors">
-                  <div className="flex flex-col">
-                    <span className="font-medium text-sm">
-                      {referral.patient.rank} {referral.patient.lastName} {referral.patient.firstName}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Vers: {referral.hospitalName}
-                    </span>
+                <Link key={referral.id} href={`/patients/${referral.patientId}`}>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50 hover:bg-muted/50 transition-colors cursor-pointer group">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-sm group-hover:text-primary transition-colors">
+                        {referral.patient.rank} {referral.patient.lastName} {referral.patient.firstName}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        Vers: {referral.hospitalName}
+                      </span>
+                    </div>
+                    <StatusBadge status={referral.status as any} />
                   </div>
-                  <StatusBadge status={referral.status as any} />
-                </div>
+                </Link>
               ))}
               {(!referrals || referrals.length === 0) && (
                 <div className="text-center py-8 text-muted-foreground text-sm">Aucun transfert récent</div>
