@@ -324,13 +324,13 @@ export default function PatientDetails() {
                           <FileText className="w-4 h-4 mr-2" /> PDF Officiel
                         </a>
                       </Button>
-                    ) : exemption.status === 'approved' && (
+                    ) : exemption.status === 'approved' ? (
                       <Button variant="outline" size="sm" asChild>
                         <a href={`/api/exemptions/${exemption.id}/pdf`} target="_blank" rel="noreferrer">
                           PDF Brouillon
                         </a>
                       </Button>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               </Card>

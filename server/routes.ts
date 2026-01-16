@@ -266,11 +266,16 @@ export async function registerRoutes(
     res.json(updated);
   });
 
-  app.get(api.exemptions.downloadPdf.path, async (req, res) => {
+  app.get("/api/exemptions/:id/pdf", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const exemption = await storage.getExemption(Number(req.params.id));
     if (!exemption) return res.sendStatus(404);
     
+    // If there is an official PDF, redirect to it
+    if (exemption.officialPdfUrl) {
+      return res.redirect(exemption.officialPdfUrl);
+    }
+
     if (exemption.status !== 'approved') {
        return res.status(403).send("Document non approuvé");
     }
