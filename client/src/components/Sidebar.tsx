@@ -38,8 +38,8 @@ export function Sidebar() {
             <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
           </div>
           <div>
-            <h1 className="font-display font-bold text-lg leading-tight tracking-tight">C.M.M.S.</h1>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">Système Médical</p>
+            <h1 className="font-display font-bold text-lg leading-tight tracking-tight text-primary">EST_Centre Médical</h1>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">Système de Gestion</p>
           </div>
         </div>
       </div>

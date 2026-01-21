@@ -1,8 +1,8 @@
-# Military Medical Clinic Management System (C.M.M.S.)
+# EST_Centre Médical (Système de Gestion Médicale)
 
 ## Overview
 
-This is a full-stack medical records management system designed for a military clinic environment. The application manages patients, medical visits, medications, exemptions (exonérations), and hospital referrals (transferts). The entire user interface is in French, as it's built for a French-speaking military medical facility.
+Il s'agit d'un système complet de gestion des dossiers médicaux conçu pour un environnement de centre médical. The application manages patients, medical visits, medications, exemptions (exonérations), and hospital referrals (transferts). The entire user interface is in French, as it's built for a French-speaking military medical facility.
 
 The system implements role-based access control with four user types: Main Doctor (médecin principal), Doctor, Dentist, and Nurse/Secretary. The main doctor has approval authority for exemptions and referrals, while other roles have restricted permissions based on their function.
 
