@@ -168,10 +168,11 @@ export async function registerRoutes(
     
     // Manual filtering for search since storage accepts explicit filters object
     // In a real app we'd pass these down to storage properly
-    let patients = await storage.getPatients({ 
-      category: category as string, 
-      rank: rank as string 
-    });
+    const storageFilters: any = {};
+    if (category && category !== "all") storageFilters.category = category as string;
+    if (rank && rank !== "all") storageFilters.rank = rank as string;
+
+    let patients = await storage.getPatients(storageFilters);
 
     if (search) {
       const lowerSearch = (search as string).toLowerCase();
