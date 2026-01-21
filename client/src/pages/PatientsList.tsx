@@ -30,7 +30,10 @@ import { z } from "zod";
 export default function PatientsList() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const { data: patients, isLoading } = usePatients({ search, category: categoryFilter === "all" ? undefined : categoryFilter });
+  const { data: patients, isLoading } = usePatients({ 
+    search: search || undefined, 
+    category: categoryFilter === "all" ? undefined : categoryFilter 
+  });
   const { user } = useAuth();
   
   // Only nurses and doctors can add patients

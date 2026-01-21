@@ -166,23 +166,12 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const { search, category, rank } = req.query;
     
-    // Manual filtering for search since storage accepts explicit filters object
-    // In a real app we'd pass these down to storage properly
     const storageFilters: any = {};
-    if (category && category !== "all") storageFilters.category = category as string;
-    if (rank && rank !== "all") storageFilters.rank = rank as string;
+    if (category && category !== "all" && category !== "undefined") storageFilters.category = category as string;
+    if (rank && rank !== "all" && rank !== "undefined") storageFilters.rank = rank as string;
+    if (search && search !== "undefined") storageFilters.search = search as string;
 
     let patients = await storage.getPatients(storageFilters);
-
-    if (search) {
-      const lowerSearch = (search as string).toLowerCase();
-      patients = patients.filter(p => 
-        p.lastName.toLowerCase().includes(lowerSearch) || 
-        p.firstName.toLowerCase().includes(lowerSearch) || 
-        p.matricule.toLowerCase().includes(lowerSearch)
-      );
-    }
-    
     res.json(patients);
   });
 
