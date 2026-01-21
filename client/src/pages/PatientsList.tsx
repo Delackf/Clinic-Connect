@@ -68,7 +68,7 @@ export default function PatientsList() {
               <SelectItem value="all">Toutes catégories</SelectItem>
               {PATIENT_CATEGORIES.map(cat => (
                 <SelectItem key={cat} value={cat} className="capitalize">
-                  {cat.replace('_', ' ')}
+                  {cat.split('_').join(' ')}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -104,7 +104,7 @@ export default function PatientsList() {
                   <TableCell className="font-medium">{patient.rank}</TableCell>
                   <TableCell>{patient.lastName} {patient.firstName}</TableCell>
                   <TableCell>{patient.unit}</TableCell>
-                  <TableCell className="capitalize text-muted-foreground">{patient.category.replace('_', ' ')}</TableCell>
+                  <TableCell className="capitalize text-muted-foreground">{patient.category.split('_').join(' ')}</TableCell>
                   <TableCell className="text-right">
                     <Link href={`/patients/${patient.id}`}>
                       <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary">

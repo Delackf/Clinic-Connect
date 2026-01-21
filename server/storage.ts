@@ -5,7 +5,7 @@ import {
   type Exemption, type InsertExemption, type Referral, type InsertReferral
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, like, and, desc } from "drizzle-orm";
+import { eq, like, and, desc, or, ilike } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -56,19 +56,17 @@ export class DatabaseStorage implements IStorage {
   async getPatients(filters?: { search?: string, category?: string, rank?: string }): Promise<Patient[]> {
     let query = db.select().from(patients);
     
-    // We can add dynamic filtering here if needed, simple implementation for now
     const conditions = [];
     if (filters?.category) conditions.push(eq(patients.category, filters.category as any));
     if (filters?.rank) conditions.push(eq(patients.rank, filters.rank));
     
-    // Search by name or matricule
     if (filters?.search) {
-      // Note: SQLite/Postgres specific ilike/like handling might be needed depending on DB, 
-      // but standard drizzle 'like' works for simple cases. 
-      // Ideally use full text search or multiple conditions.
-      // For now, simple client-side filtering might be enough or just basic match.
-      // Let's rely on basic listing and handle complex filtering in memory if small dataset, 
-      // or precise conditions.
+      const searchPattern = `%${filters.search.toLowerCase()}%`;
+      conditions.push(or(
+        ilike(patients.firstName, searchPattern),
+        ilike(patients.lastName, searchPattern),
+        ilike(patients.matricule, searchPattern)
+      ));
     }
 
     if (conditions.length > 0) {
