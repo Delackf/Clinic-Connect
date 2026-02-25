@@ -21,7 +21,8 @@ export interface IStorage {
   updatePatientImage(id: number, imageUrl: string): Promise<Patient>;
 
   // Visits
-  getVisitsByPatientId(patientId: number): Promise<(Visit & { doctor: User })[]>;
+  getVisit(id: number): Promise<(Visit & { patient: Patient, doctor: User, medications: Medication[] }) | undefined>;
+  getVisitsByPatientId(patientId: number): Promise<(Visit & { doctor: User, medications: Medication[] })[]>;
   createVisit(visit: InsertVisit, medications?: Omit<InsertMedication, "visitId">[]): Promise<Visit>;
   
   // Exemptions
@@ -97,11 +98,24 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async getVisitsByPatientId(patientId: number): Promise<(Visit & { doctor: User })[]> {
+  async getVisit(id: number): Promise<(Visit & { patient: Patient, doctor: User, medications: Medication[] }) | undefined> {
+    const visit = await db.query.visits.findFirst({
+      where: eq(visits.id, id),
+      with: {
+        patient: true,
+        doctor: true,
+        medications: true
+      }
+    });
+    return visit;
+  }
+
+  async getVisitsByPatientId(patientId: number): Promise<(Visit & { doctor: User, medications: Medication[] })[]> {
     return await db.query.visits.findMany({
       where: eq(visits.patientId, patientId),
       with: {
-        doctor: true
+        doctor: true,
+        medications: true
       },
       orderBy: desc(visits.date)
     });

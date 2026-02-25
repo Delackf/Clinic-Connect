@@ -286,6 +286,13 @@ export default function PatientDetails() {
                         </li>
                       ))}
                     </ul>
+                    <div className="mt-4 pt-4 border-t border-border/30 flex justify-end">
+                      <Button variant="outline" size="sm" className="gap-2" asChild>
+                        <a href={`/api/visits/${visit.id}/prescription`} target="_blank" rel="noreferrer">
+                          <Pill className="w-4 h-4" /> Imprimer l'ordonnance
+                        </a>
+                      </Button>
+                    </div>
                   </div>
                 )}
               </CardContent>

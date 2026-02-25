@@ -320,6 +320,65 @@ export async function registerRoutes(
     generateReferralPdf(referral, res);
   });
 
+  app.get("/api/visits/:id/prescription", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const visit = await storage.getVisit(Number(req.params.id));
+    if (!visit) return res.status(404).json({ message: "Visite introuvable" });
+
+    const doc = new PDFDocument();
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=ordonnance-${visit.id}.pdf`);
+
+    doc.pipe(res);
+
+    // Header
+    doc.fontSize(20).text('EST_CENTRE MÉDICAL', { align: 'center' });
+    doc.fontSize(12).text('Système de Gestion Médicale', { align: 'center' });
+    doc.moveDown();
+
+    // Title
+    doc.fontSize(18).text('ORDONNANCE MÉDICALE', { align: 'center', underline: true });
+    doc.moveDown();
+
+    // Doctor info
+    doc.fontSize(12).text(`Médecin: ${visit.doctor.fullName}`);
+    doc.text(`Date: ${new Date(visit.date).toLocaleDateString('fr-FR')}`);
+    doc.moveDown();
+
+    // Patient info
+    doc.text(`Patient: ${visit.patient.rank} ${visit.patient.lastName} ${visit.patient.firstName}`);
+    doc.text(`Matricule: ${visit.patient.matricule}`);
+    doc.moveDown();
+    doc.text('--------------------------------------------------');
+    doc.moveDown();
+
+    // Medications
+    doc.fontSize(14).text('Prescriptions:', { underline: true });
+    doc.moveDown(0.5);
+
+    if (visit.medications && visit.medications.length > 0) {
+      visit.medications.forEach((med: any, index: number) => {
+        doc.fontSize(12).text(`${index + 1}. ${med.name}`);
+        doc.fontSize(10).text(`   Posologie: ${med.dosage}`);
+        doc.fontSize(10).text(`   Durée: ${med.duration}`);
+        doc.moveDown(0.5);
+      });
+    } else {
+      doc.fontSize(12).text('Aucun médicament prescrit.');
+    }
+
+    doc.moveDown();
+    doc.text('--------------------------------------------------');
+    doc.moveDown();
+
+    // Footer
+    doc.fontSize(10).text(`Fait le ${new Date().toLocaleDateString('fr-FR')}`, { align: 'right' });
+    doc.moveDown();
+    doc.text('Signature et Cachet', { align: 'right' });
+
+    doc.end();
+  });
+
   app.patch("/api/exemptions/:id/pdf-url", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     
