@@ -19,6 +19,7 @@ export interface IStorage {
   createPatient(patient: InsertPatient): Promise<Patient>;
   updatePatient(id: number, patient: Partial<InsertPatient>): Promise<Patient>;
   updatePatientImage(id: number, imageUrl: string): Promise<Patient>;
+  deletePatient(id: number): Promise<void>;
 
   // Visits
   getVisit(id: number): Promise<(Visit & { patient: Patient, doctor: User, medications: Medication[] }) | undefined>;
@@ -96,6 +97,10 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db.update(patients).set({ imageUrl }).where(eq(patients.id, id)).returning();
     if (!updated) throw new Error("Patient introuvable");
     return updated;
+  }
+
+  async deletePatient(id: number): Promise<void> {
+    await db.delete(patients).where(eq(patients.id, id));
   }
 
   async getVisit(id: number): Promise<(Visit & { patient: Patient, doctor: User, medications: Medication[] }) | undefined> {

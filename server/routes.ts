@@ -203,6 +203,16 @@ export async function registerRoutes(
     res.json(patient);
   });
 
+  app.delete(api.patients.delete.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      await storage.deletePatient(Number(req.params.id));
+      res.json({ message: "Patient supprimé avec succès" });
+    } catch (err) {
+      res.status(500).json({ message: "Erreur lors de la suppression du patient" });
+    }
+  });
+
   // Visits
   app.get(api.visits.listByPatient.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);

@@ -55,3 +55,26 @@ export function useCreatePatient() {
     },
   });
 }
+
+export function useDeletePatient() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const url = api.patients.delete.path.replace(':id', String(id));
+      const res = await fetch(url, {
+        method: api.patients.delete.method,
+      });
+      if (!res.ok) throw new Error("Failed to delete patient");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.patients.list.path] });
+      toast({ title: "Patient supprimé", description: "Le dossier du patient a été supprimé avec succès." });
+    },
+    onError: (err) => {
+      toast({ variant: "destructive", title: "Erreur", description: err.message });
+    },
+  });
+}
