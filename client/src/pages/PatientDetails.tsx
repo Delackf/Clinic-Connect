@@ -643,30 +643,30 @@ function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }
   const { mutate, isPending } = useUpdateVisit();
   
   const formSchema = z.object({
-    type: z.string(),
-    symptoms: z.string().min(1, "Requis"),
-    diagnosis: z.string().min(1, "Requis"),
-    medications: z.array(z.object({
-      name: z.string().min(1, "Requis"),
-      dosage: z.string().min(1, "Requis"),
-      duration: z.string().min(1, "Requis"),
-    })).optional(),
+    type: z.string().min(1),
+    symptoms: z.string().min(1),
+    diagnosis: z.string().min(1),
   });
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      type: visit.type,
-      symptoms: visit.symptoms,
-      diagnosis: visit.diagnosis,
-      medications: visit.medications || [],
+      type: visit.type || "normale",
+      symptoms: visit.symptoms || "",
+      diagnosis: visit.diagnosis || "",
     },
+    mode: "onSubmit",
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "medications",
-  });
+  React.useEffect(() => {
+    if (open && visit) {
+      form.reset({
+        type: visit.type || "normale",
+        symptoms: visit.symptoms || "",
+        diagnosis: visit.diagnosis || "",
+      });
+    }
+  }, [open, visit, form]);
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
     mutate(
@@ -674,7 +674,6 @@ function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }
       {
         onSuccess: () => {
           setOpen(false);
-          form.reset();
         },
       }
     );
@@ -699,7 +698,7 @@ function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Type de visite</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value || "normale"}>
+                  <Select onValueChange={field.onChange} value={field.value || ""}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner" />
@@ -742,55 +741,6 @@ function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }
                   </FormItem>
                 )}
               />
-            </div>
-
-            <div className="border-t border-border pt-4">
-              <div className="flex justify-between items-center mb-4">
-                <h4 className="font-medium flex items-center gap-2">
-                  <Pill className="w-4 h-4 text-primary" /> Médicaments
-                </h4>
-                <Button type="button" variant="outline" size="sm" onClick={() => append({ name: "", dosage: "", duration: "" })}>
-                  <Plus className="w-3 h-3 mr-1" /> Ajouter
-                </Button>
-              </div>
-              
-              <div className="space-y-3">
-                {fields.map((field, index) => (
-                  <div key={field.id} className="flex gap-2 items-start">
-                    <FormField
-                      control={form.control}
-                      name={`medications.${index}.name`}
-                      render={({ field }) => (
-                        <FormItem className="flex-1">
-                          <FormControl><Input {...field} placeholder="Nom" /></FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`medications.${index}.dosage`}
-                      render={({ field }) => (
-                        <FormItem className="w-24">
-                          <FormControl><Input {...field} placeholder="Dose" /></FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`medications.${index}.duration`}
-                      render={({ field }) => (
-                        <FormItem className="w-24">
-                          <FormControl><Input {...field} placeholder="Durée" /></FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="text-destructive hover:bg-destructive/10">
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
-                {fields.length === 0 && <p className="text-sm text-muted-foreground text-center italic py-2">Aucun médicament prescrit</p>}
-              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-4">
