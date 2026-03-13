@@ -36,12 +36,12 @@ export default function Auth() {
       {/* Blurred hospital background */}
       <div className="absolute inset-0 z-0">
         <div 
-          className="absolute inset-0 bg-cover bg-center blur-sm"
+          className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage: `url(${hospitalImg})`,
           }}
         />
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-md" />
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       </div>
 
       <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none">
