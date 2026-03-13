@@ -1,17 +1,24 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Calendar, Stethoscope, User, Pill, Loader2, X } from "lucide-react";
-import { api } from "@/hooks/use-medical";
+import { Calendar, Stethoscope, User, Pill, Loader2, X, Edit2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { api, useUpdateVisit } from "@/hooks/use-medical";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
 import { VISIT_TYPES } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 interface Visit {
   id: number;
@@ -169,11 +176,11 @@ export default function Consultations() {
       ) : (
         <div className="grid gap-4">
           {filteredVisits.map((visit: Visit) => (
-            <Link key={visit.id} to={`/patients/${visit.patientId}`}>
-              <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
+            <Card key={visit.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between">
+                  <Link to={`/patients/${visit.patientId}`}>
+                    <div className="flex-1 cursor-pointer">
                       <div className="flex items-center gap-2 mb-2">
                         <h3 className="font-semibold text-lg">
                           {visit.patient?.fullName || "Patient inconnu"}
@@ -197,30 +204,146 @@ export default function Consultations() {
                         </div>
                       </div>
                     </div>
-                    <Badge className="ml-2">
+                  </Link>
+                  <div className="flex items-center gap-2 ml-2">
+                    <Badge>
                       {VISIT_TYPE_LABELS[visit.type] || visit.type}
                     </Badge>
+                    <EditVisitDialog visit={visit} />
                   </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-1">
-                      Symptômes
-                    </h4>
-                    <p className="text-sm line-clamp-2">{visit.symptoms}</p>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-1">
-                      Diagnostic
-                    </h4>
-                    <p className="text-sm line-clamp-2">{visit.diagnosis}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground mb-1">
+                    Symptômes
+                  </h4>
+                  <p className="text-sm line-clamp-2">{visit.symptoms}</p>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-muted-foreground mb-1">
+                    Diagnostic
+                  </h4>
+                  <p className="text-sm line-clamp-2">{visit.diagnosis}</p>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+const editSchema = z.object({
+  type: z.string(),
+  symptoms: z.string(),
+  diagnosis: z.string(),
+});
+
+function EditVisitDialog({ visit }: { visit: Visit }) {
+  const [open, setOpen] = useState(false);
+  const { mutate, isPending } = useUpdateVisit();
+  const { toast } = useToast();
+
+  const form = useForm<z.infer<typeof editSchema>>({
+    resolver: zodResolver(editSchema),
+    defaultValues: {
+      type: visit.type,
+      symptoms: visit.symptoms,
+      diagnosis: visit.diagnosis,
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof editSchema>) => {
+    mutate(
+      { id: visit.id, data },
+      {
+        onSuccess: () => {
+          setOpen(false);
+          form.reset();
+        },
+      }
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="ghost" className="hover:bg-primary/10 hover:text-primary">
+          <Edit2 className="w-4 h-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Modifier la consultation</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type de visite</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {VISIT_TYPES.map(type => (
+                        <SelectItem key={type} value={type}>
+                          {VISIT_TYPE_LABELS[type] || type}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="symptoms"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Symptômes</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} rows={3} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="diagnosis"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Diagnostic</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} rows={3} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex gap-2 justify-end pt-4">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Mise à jour..." : "Enregistrer"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 }

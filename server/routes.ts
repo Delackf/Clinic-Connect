@@ -238,6 +238,21 @@ export async function registerRoutes(
     res.status(201).json(visit);
   });
 
+  app.patch(api.visits.update.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const id = parseInt(req.params.id);
+      const input = api.visits.update.input.parse(req.body);
+      const updated = await storage.updateVisit(id, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Erreur serveur" });
+    }
+  });
+
   // Exemptions
   app.get(api.exemptions.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);

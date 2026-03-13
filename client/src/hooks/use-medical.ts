@@ -120,7 +120,32 @@ export function useCreateVisit() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [api.visits.listByPatient.path, variables.patientId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/visits"] });
       toast({ title: "Visite enregistrée", description: "La consultation a été ajoutée au dossier." });
+    },
+  });
+}
+
+export function useUpdateVisit() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: z.infer<typeof api.visits.update.input> }) => {
+      const res = await fetch(api.visits.update.path.replace(':id', id.toString()), {
+        method: api.visits.update.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed to update visit");
+      return api.visits.update.responses[200].parse(await res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/visits"] });
+      toast({ title: "Consultation modifiée", description: "Les informations ont été mises à jour." });
+    },
+    onError: (error) => {
+      toast({ variant: "destructive", title: "Erreur", description: (error as Error).message });
     },
   });
 }

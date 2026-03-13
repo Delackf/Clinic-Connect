@@ -25,6 +25,7 @@ export interface IStorage {
   // Visits
   getVisit(id: number): Promise<(Visit & { patient: Patient, doctor: User, medications: Medication[] }) | undefined>;
   getVisitsByPatientId(patientId: number): Promise<(Visit & { doctor: User, medications: Medication[] })[]>;
+  updateVisit(id: number, data: { symptoms?: string, diagnosis?: string, type?: string }): Promise<Visit>;
   createVisit(visit: InsertVisit, medications?: Omit<InsertMedication, "visitId">[]): Promise<Visit>;
   
   // Exemptions
@@ -154,6 +155,12 @@ export class DatabaseStorage implements IStorage {
       }
       return newVisit;
     });
+  }
+
+  async updateVisit(id: number, data: { symptoms?: string, diagnosis?: string, type?: string }): Promise<Visit> {
+    const [updated] = await db.update(visits).set(data).where(eq(visits.id, id)).returning();
+    if (!updated) throw new Error("Visite introuvable");
+    return updated;
   }
 
   async getExemptions(filters?: { status?: string, patientId?: number }): Promise<(Exemption & { patient: Patient, doctor: User })[]> {

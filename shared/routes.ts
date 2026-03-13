@@ -139,6 +139,14 @@ export const api = {
         201: z.custom<typeof visits.$inferSelect>(),
       },
     },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/visits/:id',
+      input: z.object({ symptoms: z.string().optional(), diagnosis: z.string().optional(), type: z.string().optional() }),
+      responses: {
+        200: z.custom<typeof visits.$inferSelect>(),
+      },
+    },
   },
 
   // Exemptions
