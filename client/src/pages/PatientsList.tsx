@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { z } from "zod";
 import { Link } from "wouter";
 import { usePatients, useCreatePatient, useDeletePatient } from "@/hooks/use-patients";
 import { useAuth } from "@/hooks/use-auth";
@@ -10,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertPatientSchema, PATIENT_CATEGORIES, patients } from "@shared/schema";
+import { insertPatientSchema, PATIENT_CATEGORIES, MILITARY_RANKS, patients } from "@shared/schema";
 import { createInsertSchema } from "drizzle-zod";
+import { Search, Plus, UserPlus, Filter, Trash2, AlertCircle } from "lucide-react";
 
 const patientInsertSchema = createInsertSchema(patients).extend({
   matricule: z.string().min(1, "Le matricule est requis"),
@@ -24,8 +26,6 @@ const patientInsertSchema = createInsertSchema(patients).extend({
   id: true,
   createdAt: true,
 });
-import { Search, Plus, UserPlus, Filter, Trash2, AlertCircle } from "lucide-react";
-import { z } from "zod";
 
 export default function PatientsList() {
   const [search, setSearch] = useState("");
@@ -187,7 +187,20 @@ function CreatePatientDialog() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Grade</FormLabel>
-                    <FormControl><Input {...field} placeholder="Ex: Caporal" /></FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner un grade" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {MILITARY_RANKS.map(rank => (
+                          <SelectItem key={rank} value={rank}>
+                            {rank}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

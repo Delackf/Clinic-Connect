@@ -9,6 +9,24 @@ export const PATIENT_CATEGORIES = ["eleve_officier", "officier_stagiaire", "homm
 export const VISIT_TYPES = ["normale", "urgence", "dentaire"] as const;
 export const EXEMPTION_TYPES = ["repos", "dispense"] as const;
 export const STATUSES = ["pending", "approved", "rejected"] as const;
+export const MILITARY_RANKS = [
+  "soldat",
+  "caporal",
+  "caporal-chef",
+  "Sergent",
+  "Sergent-chef",
+  "adjudant",
+  "adjudant-chef",
+  "adjudant-principal",
+  "Élèves-officiers",
+  "Aspirant",
+  "Sous-lieutenant",
+  "Lieutenant",
+  "Capitaine",
+  "Commandant",
+  "Lieutenant-colonel",
+  "Colonel"
+] as const;
 
 // === TABLE DEFINITIONS ===
 
