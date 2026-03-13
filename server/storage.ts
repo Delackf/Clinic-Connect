@@ -12,6 +12,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, data: { fullName?: string, imageUrl?: string }): Promise<User>;
 
   // Patients
   getPatients(filters?: { search?: string, category?: string, rank?: string }): Promise<Patient[]>;
@@ -52,6 +53,12 @@ export class DatabaseStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async updateUser(id: number, data: { fullName?: string, imageUrl?: string }): Promise<User> {
+    const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    if (!user) throw new Error("Utilisateur introuvable");
     return user;
   }
 

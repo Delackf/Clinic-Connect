@@ -419,6 +419,20 @@ export async function registerRoutes(
     }
   });
 
+  app.patch(api.auth.updateProfile.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const input = api.auth.updateProfile.input.parse(req.body);
+      const updated = await storage.updateUser((req.user as any).id, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Erreur serveur" });
+    }
+  });
+
   app.post("/api/upload", upload.single("file"), (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     if (!req.file) return res.status(400).json({ message: "Aucun fichier téléchargé" });

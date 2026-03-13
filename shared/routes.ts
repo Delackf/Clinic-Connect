@@ -54,6 +54,16 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    updateProfile: {
+      method: 'PATCH' as const,
+      path: '/api/user/profile',
+      input: z.object({ fullName: z.string().optional(), imageUrl: z.string().optional() }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+        400: errorSchemas.validation,
+      },
+    },
   },
 
   // Patients
