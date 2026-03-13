@@ -68,7 +68,7 @@ export default function Consultations() {
       }
       
       // Filter by visit type
-      if (selectedType && visit.type !== selectedType) {
+      if (selectedType && selectedType !== "all" && visit.type !== selectedType) {
         return false;
       }
       
@@ -113,12 +113,12 @@ export default function Consultations() {
           </div>
           <div>
             <label className="text-sm font-medium text-muted-foreground mb-1 block">Type de visite</label>
-            <Select value={selectedType} onValueChange={setSelectedType}>
+            <Select value={selectedType || "all"} onValueChange={setSelectedType}>
               <SelectTrigger className="bg-muted/30 border-muted-foreground/20">
                 <SelectValue placeholder="Tous les types" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Tous les types</SelectItem>
+                <SelectItem value="all">Tous les types</SelectItem>
                 {VISIT_TYPES.map(type => (
                   <SelectItem key={type} value={type}>
                     {VISIT_TYPE_LABELS[type] || type}
@@ -145,7 +145,7 @@ export default function Consultations() {
               size="sm"
               onClick={() => {
                 setSelectedDate("");
-                setSelectedType("");
+                setSelectedType("all");
                 setSortOrder("newest");
               }}
               className="w-full"
