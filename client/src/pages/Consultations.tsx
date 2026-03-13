@@ -11,6 +11,7 @@ import { Calendar, Stethoscope, User, Loader2, X } from "lucide-react";
 import { api } from "@/hooks/use-medical";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
+import { VISIT_TYPES } from "@shared/schema";
 
 interface Visit {
   id: number;
