@@ -130,6 +130,7 @@ export default function PatientsList() {
 
 function CreatePatientDialog() {
   const [open, setOpen] = useState(false);
+  const [rankSearch, setRankSearch] = useState("");
   const { mutate, isPending } = useCreatePatient();
   
   const form = useForm<z.infer<typeof patientInsertSchema>>({
@@ -194,11 +195,23 @@ function CreatePatientDialog() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {MILITARY_RANKS.map(rank => (
-                          <SelectItem key={rank} value={rank}>
-                            {rank}
-                          </SelectItem>
-                        ))}
+                        <div className="p-2">
+                          <Input
+                            placeholder="Chercher un grade..."
+                            value={rankSearch}
+                            onChange={(e) => setRankSearch(e.target.value)}
+                            className="h-8 text-sm"
+                          />
+                        </div>
+                        <div className="max-h-[200px] overflow-y-auto">
+                          {MILITARY_RANKS.filter(rank =>
+                            rank.toLowerCase().includes(rankSearch.toLowerCase())
+                          ).map(rank => (
+                            <SelectItem key={rank} value={rank}>
+                              {rank}
+                            </SelectItem>
+                          ))}
+                        </div>
                       </SelectContent>
                     </Select>
                     <FormMessage />
