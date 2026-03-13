@@ -14,6 +14,7 @@ const loginSchema = z.object({
 });
 
 import logoImg from "@assets/1768491192118_1768491349744.jpg";
+import hospitalImg from "@assets/a84ad72cea043371a8f47b44d388a515_1773367569311.jpg";
 
 export default function Auth() {
   const { login, isLoggingIn } = useAuth();
@@ -31,10 +32,17 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-muted/30 relative overflow-hidden">
-      {/* Decorative background elements */}
-      <div className="absolute top-0 left-0 w-full h-64 bg-primary skew-y-3 transform -translate-y-20 z-0" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl z-0" />
+    <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden">
+      {/* Blurred hospital background */}
+      <div className="absolute inset-0 z-0">
+        <div 
+          className="absolute inset-0 bg-cover bg-center blur-sm"
+          style={{
+            backgroundImage: `url(${hospitalImg})`,
+          }}
+        />
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-md" />
+      </div>
 
       <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none">
         <CardHeader className="space-y-4 text-center pb-8 pt-10">
