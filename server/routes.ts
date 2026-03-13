@@ -220,6 +220,12 @@ export async function registerRoutes(
     res.json(visits);
   });
 
+  app.get("/api/visits", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const allVisits = await storage.getAllVisits();
+    res.json(allVisits);
+  });
+
   app.post(api.visits.create.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const { medications, ...visitData } = req.body;

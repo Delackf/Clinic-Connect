@@ -10,6 +10,7 @@ import Dashboard from "@/pages/Dashboard";
 import PatientsList from "@/pages/PatientsList";
 import PatientDetails from "@/pages/PatientDetails";
 import Validations from "@/pages/Validations";
+import Consultations from "@/pages/Consultations";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -53,8 +54,8 @@ function Router() {
         <ProtectedRoute component={PatientDetails} />
       </Route>
       
-      <Route path="/visits">
-        <ProtectedRoute component={PatientsList} /> {/* Reuse patient list as entry point for visits for now */}
+      <Route path="/consultations">
+        <ProtectedRoute component={Consultations} />
       </Route>
 
       <Route path="/validations">

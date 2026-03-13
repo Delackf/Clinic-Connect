@@ -35,7 +35,7 @@ export function Sidebar() {
   const links = [
     { href: "/", label: "Tableau de bord", icon: LayoutDashboard },
     { href: "/patients", label: "Patients", icon: Users },
-    { href: "/visits", label: "Consultations", icon: Stethoscope },
+    { href: "/consultations", label: "Consultations", icon: ClipboardList },
   ];
 
   // Only show validations tab to doctors

@@ -122,6 +122,16 @@ export class DatabaseStorage implements IStorage {
     return visit;
   }
 
+  async getAllVisits(): Promise<(Visit & { patient: Patient, doctor: User, medications: Medication[] })[]> {
+    return await db.query.visits.findMany({
+      with: {
+        patient: true,
+        doctor: true,
+        medications: true
+      }
+    });
+  }
+
   async getVisitsByPatientId(patientId: number): Promise<(Visit & { doctor: User, medications: Medication[] })[]> {
     return await db.query.visits.findMany({
       where: eq(visits.patientId, patientId),
