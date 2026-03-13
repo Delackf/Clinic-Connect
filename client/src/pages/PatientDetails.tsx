@@ -58,151 +58,60 @@ export default function PatientDetails() {
       if (!res.ok) throw new Error("Échec du téléchargement");
 
       const { url } = await res.json();
-      updatePatientImageMutation.mutate(url);
+      
+      const updateRes = await apiRequest("PATCH", "/api/user/profile", { imageUrl: url });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Photo mise à jour", description: "Votre photo de profil a été changée." });
+      setIsImageDialogOpen(false);
     } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
     } finally {
       setIsUploading(false);
     }
   };
 
-  const updatePatientImageMutation = useMutation({
-    mutationFn: async (imageUrl: string) => {
-      const res = await apiRequest("PATCH", `/api/patients/${patientId}/image`, { imageUrl });
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/patients/${patientId}`] });
-      toast({
-        title: "Succès",
-        description: "La photo du patient a été mise à jour.",
-      });
-      setIsImageDialogOpen(false);
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Erreur",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-screen"><Loader2 className="w-8 h-8 animate-spin" /></div>;
+  }
 
-  const imageForm = useForm<z.infer<typeof updatePatientImageSchema>>({
-    resolver: zodResolver(updatePatientImageSchema),
-    defaultValues: {
-      imageUrl: "",
-    },
-  });
-
-  if (isLoading) return <div className="p-8 text-center">Chargement du dossier...</div>;
-  if (!patient) return <div className="p-8 text-center text-red-500">Patient introuvable</div>;
+  if (!patient) {
+    return <div className="text-center py-8 text-muted-foreground">Patient non trouvé</div>;
+  }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      {/* Header Card */}
-      <div className="bg-card border border-border/60 rounded-xl p-6 shadow-sm flex flex-col md:flex-row justify-between gap-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-        
-        <div className="flex gap-6 items-start z-10">
-          <div className="relative group">
-            <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center text-3xl font-bold text-muted-foreground shadow-inner overflow-hidden border border-border/40">
-              {patient.imageUrl && patient.imageUrl.trim() !== "" ? (
-                <img 
-                  src={patient.imageUrl.startsWith('/') ? patient.imageUrl : patient.imageUrl} 
-                  alt={`${patient.firstName} ${patient.lastName}`} 
-                  className="w-full h-full object-cover"
-                  key={patient.imageUrl}
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    if (!target.src.includes('ui-avatars.com')) {
-                      target.src = `https://ui-avatars.com/api/?name=${patient.firstName}+${patient.lastName}&background=random`;
-                    }
-                  }}
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary">
-                  {patient.firstName[0]}{patient.lastName[0]}
-                </div>
-              )}
-            </div>
+    <div className="space-y-8 pb-8">
+      <div className="grid md:grid-cols-3 gap-8 items-start">
+        <div className="md:col-span-2 space-y-4">
+          <div className="flex gap-4 items-start">
             <Dialog open={isImageDialogOpen} onOpenChange={setIsImageDialogOpen}>
               <DialogTrigger asChild>
-                <Button 
-                  size="icon" 
-                  variant="secondary" 
-                  className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-                  onClick={() => {
-                    imageForm.setValue("imageUrl", patient.imageUrl || "");
-                  }}
-                >
-                  <Camera className="w-4 h-4" />
-                </Button>
+                <div className="w-24 h-24 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-white font-bold text-2xl cursor-pointer hover:shadow-lg transition-shadow relative">
+                  {patient.imageUrl ? (
+                    <img src={patient.imageUrl} alt={patient.firstName} className="w-full h-full rounded-lg object-cover" />
+                  ) : (
+                    <>
+                      {patient.firstName.charAt(0)}{patient.lastName.charAt(0)}
+                      <Camera className="w-4 h-4 absolute bottom-1 right-1 text-white/70" />
+                    </>
+                  )}
+                </div>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Modifier la photo du patient</DialogTitle>
+                  <DialogTitle>Changer la photo</DialogTitle>
                 </DialogHeader>
-                <Form {...imageForm}>
-                  <form onSubmit={imageForm.handleSubmit((data) => updatePatientImageMutation.mutate(data.imageUrl || ""))} className="space-y-4">
-                    <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-muted rounded-lg hover:border-primary/50 transition-colors relative group">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileUpload}
-                        className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                        disabled={isUploading}
-                      />
-                      <div className="flex flex-col items-center gap-2">
-                        {isUploading ? (
-                          <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                        ) : (
-                          <Upload className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
-                        )}
-                        <p className="text-sm font-medium">Cliquez pour télécharger une photo</p>
-                        <p className="text-xs text-muted-foreground">JPG, PNG ou GIF (max. 5Mo)</p>
-                      </div>
-                    </div>
-
-                    <div className="relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t" />
-                      </div>
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-background px-2 text-muted-foreground">Ou via un lien</span>
-                      </div>
-                    </div>
-
-                    <FormField
-                      control={imageForm.control}
-                      name="imageUrl"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>URL de la photo</FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="https://..." />
-                          </FormControl>
-                          <p className="text-[10px] text-muted-foreground mt-1 leading-tight">
-                            <strong>Conseil:</strong> Pour Pinterest, faites un clic droit sur l'image &gt; "Copier l'adresse de l'image". Le رابط doit se terminer par .jpg أو .png.
-                          </p>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <DialogFooter>
-                      <Button type="submit" disabled={updatePatientImageMutation.isPending || isUploading}>
-                        {(updatePatientImageMutation.isPending || isUploading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                        Enregistrer
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
+                <div className="space-y-4">
+                  <Input type="file" accept="image/*" onChange={handleFileUpload} disabled={isUploading} />
+                  {isUploading && <p className="text-sm text-muted-foreground">Téléchargement...</p>}
+                </div>
               </DialogContent>
             </Dialog>
+            <Form {...useForm({ defaultValues: {} })}>
+              <form className="space-y-1">
+                <DialogFooter>
+                </DialogFooter>
+              </form>
+            </Form>
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-3">
@@ -308,41 +217,33 @@ export default function PatientDetails() {
           <div className="grid gap-4">
             {exemptions?.map((exemption) => (
               <Card key={exemption.id} className="border-border/60">
-                <div className="flex items-center justify-between p-6">
-                  <div>
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-semibold text-lg capitalize">{exemption.type}</h3>
-                      <StatusBadge status={exemption.status as any} />
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-1">
-                      Du {format(new Date(exemption.startDate), "dd/MM/yyyy")} au {format(new Date(exemption.endDate), "dd/MM/yyyy")}
-                    </p>
-                    <p className="text-sm">Motif: {exemption.reason}</p>
-                    {exemption.officialPdfUrl && (
-                      <p className="text-xs text-primary font-medium mt-2 flex items-center gap-1">
-                        <FileText className="w-3 h-3" /> Document officiel disponible
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="font-semibold text-lg">{exemption.type}</h3>
+                        <StatusBadge status={exemption.status as any} />
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">{exemption.reason}</p>
+                      <p className="text-sm">
+                        <strong>Période:</strong> {format(new Date(exemption.startDate), "dd/MM/yyyy")} au{" "}
+                        {format(new Date(exemption.endDate), "dd/MM/yyyy")}
                       </p>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    {user?.role === 'main_doctor' && exemption.status === 'approved' && (
+                    </div>
+                    {exemption.status === 'pending' && (
                       <OfficializeDialog exemptionId={exemption.id} />
                     )}
-                    {exemption.officialPdfUrl ? (
-                      <Button variant="default" size="sm" asChild>
-                        <a href={exemption.officialPdfUrl} target="_blank" rel="noreferrer">
-                          <FileText className="w-4 h-4 mr-2" /> PDF Officiel
-                        </a>
-                      </Button>
-                    ) : exemption.status === 'approved' ? (
+                  </div>
+                  {exemption.status === 'approved' && (
+                    <div className="flex justify-end">
                       <Button variant="outline" size="sm" asChild>
                         <a href={`/api/exemptions/${exemption.id}/pdf`} target="_blank" rel="noreferrer">
-                          PDF Brouillon
+                          {exemption.officialPdfUrl ? "PDF Officiel" : "PDF Brouillon"}
                         </a>
                       </Button>
-                    ) : null}
-                  </div>
-                </div>
+                    </div>
+                  )}
+                </CardContent>
               </Card>
             ))}
             {exemptions?.length === 0 && <p className="text-center text-muted-foreground py-8">Aucune demande d'exonération.</p>}
@@ -435,40 +336,378 @@ function OfficializeDialog({ exemptionId }: { exemptionId: number }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
-          <Upload className="w-4 h-4" /> Officialiser
-        </Button>
+        <Button variant="outline" size="sm">Officialiser</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Officialiser l'exonération</DialogTitle>
+          <DialogTitle>Télécharger le PDF officiel</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          <p className="text-sm text-muted-foreground">
-            Téléchargez le document officiel signé et cacheté au format PDF.
-          </p>
-          <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-muted rounded-lg hover:border-primary/50 transition-colors relative group">
-            <input
-              type="file"
-              accept=".pdf"
-              onChange={handlePdfUpload}
-              className="absolute inset-0 opacity-0 cursor-pointer z-10"
-              disabled={isUploading || officializeMutation.isPending}
-            />
-            <div className="flex flex-col items-center gap-2">
-              {isUploading || officializeMutation.isPending ? (
-                <Loader2 className="w-8 h-8 text-primary animate-spin" />
-              ) : (
-                <Upload className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
-              )}
-              <p className="text-sm font-medium">Cliquez pour choisir le PDF</p>
-              <p className="text-xs text-muted-foreground">Fichier PDF uniquement (max. 10Mo)</p>
-            </div>
-          </div>
+        <div className="space-y-4">
+          <Input type="file" accept="application/pdf" onChange={handlePdfUpload} disabled={isUploading} />
+          {isUploading && <p className="text-sm text-muted-foreground">Téléchargement...</p>}
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
-        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }) {
+  const [open, setOpen] = useState(false);
+  const { mutate, isPending } = useUpdateVisit();
+  
+  const form = useForm<{ type: string; symptoms: string; diagnosis: string }>({
+    resolver: zodResolver(z.object({
+      type: z.string().min(1),
+      symptoms: z.string().min(1),
+      diagnosis: z.string().min(1),
+    })),
+    defaultValues: {
+      type: visit.type || "normale",
+      symptoms: visit.symptoms || "",
+      diagnosis: visit.diagnosis || "",
+    },
+  });
+
+  useEffect(() => {
+    if (open && visit) {
+      form.reset({
+        type: visit.type || "normale",
+        symptoms: visit.symptoms || "",
+        diagnosis: visit.diagnosis || "",
+      });
+    }
+  }, [open, visit, form]);
+
+  const onSubmit = (data: { type: string; symptoms: string; diagnosis: string }) => {
+    mutate(
+      { id: visit.id, data, patientId },
+      {
+        onSuccess: () => {
+          setOpen(false);
+        },
+      }
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary">
+          <Edit2 className="w-4 h-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Modifier la Consultation</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-2">
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type de visite</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {VISIT_TYPES.map(t => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="symptoms"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Symptômes</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} className="min-h-[100px]" placeholder="Description des symptômes..." />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="diagnosis"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Diagnostic</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} className="min-h-[100px]" placeholder="Conclusion médicale..." />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4 border-t">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Mise à jour..." : "Enregistrer"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, doctorId: number }) {
+  const [open, setOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [officialPdfUrl, setOfficialPdfUrl] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const { mutate, isPending } = useCreateExemption();
+  
+  const form = useForm<z.infer<typeof insertExemptionSchema>>({
+    resolver: zodResolver(insertExemptionSchema),
+    defaultValues: {
+      patientId,
+      doctorId,
+      type: "repos",
+      reason: "",
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: new Date().toISOString().split('T')[0],
+    },
+  });
+
+  const handlePdfUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== "application/pdf") {
+      toast({ title: "Format invalide", description: "Veuillez sélectionner un fichier PDF.", variant: "destructive" });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    setIsUploading(true);
+    try {
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) throw new Error("Échec du téléchargement");
+
+      const { url } = await res.json();
+      setOfficialPdfUrl(url);
+    } catch (error: any) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const onSubmit = (data: z.infer<typeof insertExemptionSchema>) => {
+    const submitData = officialPdfUrl ? { ...data, officialPdfUrl } : data;
+    mutate(submitData, {
+      onSuccess: () => {
+        form.reset();
+        setOfficialPdfUrl(null);
+      },
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="gap-2 text-xs sm:text-sm">
+          <FileText className="w-4 h-4" /> Demander une Exonération
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Demande d'Exonération</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type d'exonération</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {EXEMPTION_TYPES.map(t => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="reason"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Raison</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} placeholder="Motif de l'exonération..." className="min-h-[100px]" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="startDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date de début</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="endDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date de fin</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            {user?.role === 'main_doctor' && (
+              <div className="space-y-2 border rounded-lg p-4">
+                <Label className="text-sm font-medium">PDF Officiel (optionnel)</Label>
+                <Input type="file" accept="application/pdf" onChange={handlePdfUpload} disabled={isUploading} />
+                {isUploading && <p className="text-sm text-muted-foreground">Téléchargement...</p>}
+                {officialPdfUrl && <p className="text-sm text-green-600">PDF téléchargé ✓</p>}
+              </div>
+            )}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Envoi..." : "Envoyer"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RequestReferralDialog({ patientId, doctorId }: { patientId: number, doctorId: number }) {
+  const [open, setOpen] = useState(false);
+  const { toast } = useToast();
+  const { mutate, isPending } = useCreateReferral();
+  
+  const form = useForm<z.infer<typeof insertReferralSchema>>({
+    resolver: zodResolver(insertReferralSchema),
+    defaultValues: {
+      patientId,
+      doctorId,
+      hospitalName: "",
+      reason: "",
+      appointmentDate: new Date().toISOString().split('T')[0],
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof insertReferralSchema>) => {
+    mutate(data, {
+      onSuccess: () => {
+        form.reset();
+        setOpen(false);
+      },
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="gap-2 text-xs sm:text-sm">
+          <ExternalLink className="w-4 h-4" /> Transfert
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Demande de Transfert Hospitalier</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="hospitalName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nom de l'établissement</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Hôpital/Clinique..." />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="reason"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Motif du transfert</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} placeholder="Raison médicale..." className="min-h-[100px]" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="appointmentDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date de rendez-vous</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Envoi..." : "Envoyer"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
@@ -638,470 +877,30 @@ function NewVisitDialog({ patientId, doctorId }: { patientId: number, doctorId: 
   );
 }
 
-function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }) {
-  const [open, setOpen] = useState(false);
-  const { mutate, isPending } = useUpdateVisit();
-  
-  const formSchema = z.object({
-    type: z.string().min(1),
-    symptoms: z.string().min(1),
-    diagnosis: z.string().min(1),
-    medications: z.array(z.object({
-      name: z.string().min(1, "Requis"),
-      dosage: z.string().min(1, "Requis"),
-      duration: z.string().min(1, "Requis"),
-    })).optional(),
-  });
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      type: visit.type || "normale",
-      symptoms: visit.symptoms || "",
-      diagnosis: visit.diagnosis || "",
-      medications: [],
-    },
-    mode: "onSubmit",
-  });
-
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "medications",
-  });
-
-  useEffect(() => {
-    if (open && visit) {
-      form.reset({
-        type: visit.type || "normale",
-        symptoms: visit.symptoms || "",
-        diagnosis: visit.diagnosis || "",
-        medications: visit.medications || [],
-      });
-    }
-  }, [open, visit, form]);
-
-  const onSubmit = (data: z.infer<typeof formSchema>) => {
-    mutate(
-      { id: visit.id, data: { type: data.type, symptoms: data.symptoms, diagnosis: data.diagnosis }, patientId },
-      {
-        onSuccess: () => {
-          setOpen(false);
-        },
-      }
-    );
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary">
-          <Edit2 className="w-4 h-4" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Modifier la Consultation</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-2">
-            <FormField
-              control={form.control}
-              name="type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Type de visite</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ""}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionner" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {VISIT_TYPES.map(t => (
-                        <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="symptoms"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Symptômes</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} className="min-h-[100px]" placeholder="Description des symptômes..." />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="diagnosis"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Diagnostic</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} className="min-h-[100px]" placeholder="Conclusion médicale..." />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="border-t border-border pt-4">
-              <div className="flex justify-between items-center mb-4">
-                <h4 className="font-medium flex items-center gap-2">
-                  <Pill className="w-4 h-4 text-primary" /> Médicaments
-                </h4>
-                <Button type="button" variant="outline" size="sm" onClick={() => append({ name: "", dosage: "", duration: "" })}>
-                  <Plus className="w-3 h-3 mr-1" /> Ajouter
-                </Button>
-              </div>
-              
-              <div className="space-y-3">
-                {fields.map((field, index) => (
-                  <div key={field.id} className="flex gap-2 items-start">
-                    <FormField
-                      control={form.control}
-                      name={`medications.${index}.name`}
-                      render={({ field }) => (
-                        <FormItem className="flex-1">
-                          <FormControl><Input {...field} placeholder="Nom" /></FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`medications.${index}.dosage`}
-                      render={({ field }) => (
-                        <FormItem className="w-24">
-                          <FormControl><Input {...field} placeholder="Dose" /></FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`medications.${index}.duration`}
-                      render={({ field }) => (
-                        <FormItem className="w-24">
-                          <FormControl><Input {...field} placeholder="Durée" /></FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="text-destructive hover:bg-destructive/10">
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
-                {fields.length === 0 && <p className="text-sm text-muted-foreground text-center italic py-2">Aucun médicament prescrit</p>}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? "Mise à jour..." : "Enregistrer"}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, doctorId: number }) {
-  const [open, setOpen] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [officialPdfUrl, setOfficialPdfUrl] = useState<string | null>(null);
-  const { user } = useAuth();
-  const { toast } = useToast();
-  const { mutate, isPending } = useCreateExemption();
-  
-  const form = useForm<z.infer<typeof insertExemptionSchema>>({
-    resolver: zodResolver(insertExemptionSchema),
-    defaultValues: {
-      patientId,
-      doctorId,
-      type: "repos",
-      reason: "",
-      startDate: new Date().toISOString().split('T')[0],
-      endDate: new Date().toISOString().split('T')[0],
-    },
-  });
-
-  const handlePdfUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    if (file.type !== "application/pdf") {
-      toast({ title: "Format invalide", description: "Veuillez sélectionner un fichier PDF.", variant: "destructive" });
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    setIsUploading(true);
-    try {
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error("Échec du téléchargement");
-
-      const { url } = await res.json();
-      setOfficialPdfUrl(url);
-      toast({ title: "Succès", description: "Le document PDF a été joint." });
-    } catch (error: any) {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const onSubmit = (data: z.infer<typeof insertExemptionSchema>) => {
-    mutate({ ...data, officialPdfUrl }, {
-      onSuccess: () => {
-        setOpen(false);
-        form.reset();
-        setOfficialPdfUrl(null);
-      },
-    });
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
-          <FileText className="w-4 h-4" /> Exonération
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Demande d'Exonération</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-            <FormField
-              control={form.control}
-              name="type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value || "repos"}>
-                    <FormControl>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {EXEMPTION_TYPES.map(t => (
-                        <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="startDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Du</FormLabel>
-                    <FormControl><Input type="date" {...field} /></FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="endDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Au</FormLabel>
-                    <FormControl><Input type="date" {...field} /></FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name="reason"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Motif</FormLabel>
-                  <FormControl><Textarea {...field} /></FormControl>
-                </FormItem>
-              )}
-            />
-
-            {user?.role === 'main_doctor' && (
-              <div className="space-y-2">
-                <FormLabel>Version PDF officielle (Signée/Cachetée)</FormLabel>
-                <div className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-muted rounded-lg hover:border-primary/50 transition-colors relative group">
-                  <input
-                    type="file"
-                    accept=".pdf"
-                    onChange={handlePdfUpload}
-                    className="absolute inset-0 opacity-0 cursor-pointer z-10"
-                    disabled={isUploading}
-                  />
-                  <div className="flex flex-col items-center gap-2">
-                    {isUploading ? (
-                      <Loader2 className="w-6 h-6 text-primary animate-spin" />
-                    ) : (
-                      <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
-                    )}
-                    {officialPdfUrl ? (
-                      <p className="text-sm font-medium text-primary flex items-center gap-1">
-                        <FileText className="w-4 h-4" /> Document joint
-                      </p>
-                    ) : (
-                      <p className="text-sm font-medium">Cliqueز لرفع ملف PDF</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <Button type="submit" className="w-full" disabled={isPending || isUploading}>
-              {(isPending || isUploading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Soumettre la demande
-            </Button>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function RequestReferralDialog({ patientId, doctorId }: { patientId: number, doctorId: number }) {
-  const [open, setOpen] = useState(false);
-  const { mutate, isPending } = useCreateReferral();
-  
-  const form = useForm<z.infer<typeof insertReferralSchema>>({
-    resolver: zodResolver(insertReferralSchema),
-    defaultValues: {
-      patientId,
-      doctorId,
-      hospitalName: "",
-      appointmentDate: new Date().toISOString().split('T')[0],
-      reason: "",
-    },
-  });
-
-  const onSubmit = (data: z.infer<typeof insertReferralSchema>) => {
-    mutate(data, {
-      onSuccess: () => {
-        setOpen(false);
-        form.reset();
-      },
-    });
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
-          <ExternalLink className="w-4 h-4" /> Transfert
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Transfert vers Hôpital</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="hospitalName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Hôpital de destination</FormLabel>
-                  <FormControl><Input {...field} placeholder="Ex: Hôpital Militaire Principal" /></FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="appointmentDate"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Date de rendez-vous</FormLabel>
-                  <FormControl><Input type="date" {...field} /></FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="reason"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Motif du transfert</FormLabel>
-                  <FormControl><Textarea {...field} /></FormControl>
-                </FormItem>
-              )}
-            />
-            <Button type="submit" className="w-full" disabled={isPending}>
-              {isPending ? "Envoi..." : "Créer le transfert"}
-            </Button>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 function DeletePatientDetailButton({ patientId, patientName }: { patientId: number, patientName: string }) {
-  const [, navigate] = useLocation();
-  const [open, setOpen] = useState(false);
-  const { mutate, isPending } = useDeletePatient();
+  const [, setLocation] = useLocation();
+  const { mutate } = useDeletePatient();
+  const { toast } = useToast();
+
+  const handleDelete = () => {
+    if (window.confirm(`Êtes-vous sûr de vouloir supprimer le patient ${patientName}? Cette action est irréversible.`)) {
+      mutate(patientId, {
+        onSuccess: () => {
+          toast({ title: "Patient supprimé", description: "Le dossier a été supprimé avec succès." });
+          setLocation("/patients");
+        },
+        onError: (error: Error) => {
+          toast({ title: "Erreur", description: error.message, variant: "destructive" });
+        },
+      });
+    }
+  };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="destructive" size="sm" className="gap-2 w-full sm:w-auto">
-          <Trash2 className="w-4 h-4" /> Supprimer le dossier
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertCircle className="w-5 h-5" />
-            Supprimer le dossier patient
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <p className="text-muted-foreground">
-            Êtes-vous certain de vouloir supprimer le dossier complet de <strong>{patientName}</strong> ? Cette action est irréversible et supprimera toutes les données associées.
-          </p>
-          <div className="flex gap-2 justify-end pt-4">
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Annuler
-            </Button>
-            <Button 
-              variant="destructive" 
-              disabled={isPending}
-              onClick={() => mutate(patientId, { 
-                onSuccess: () => {
-                  setOpen(false);
-                  navigate("/patients");
-                } 
-              })}
-            >
-              {isPending ? "Suppression..." : "Supprimer définitivement"}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Button variant="destructive" className="w-full" onClick={handleDelete}>
+      <Trash2 className="w-4 h-4 mr-2" /> Supprimer le dossier
+    </Button>
   );
 }
+
+const Label = ({ children, ...props }: any) => <label {...props} className="text-sm font-medium">{children}</label>;
