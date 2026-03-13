@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertPatientSchema, PATIENT_CATEGORIES, MILITARY_RANKS, patients } from "@shared/schema";
 import { createInsertSchema } from "drizzle-zod";
-import { Search, Plus, UserPlus, Filter, Trash2, AlertCircle } from "lucide-react";
+import { Search, Plus, UserPlus, Filter } from "lucide-react";
 
 const patientInsertSchema = createInsertSchema(patients).extend({
   matricule: z.string().min(1, "Le matricule est requis"),
@@ -109,14 +109,11 @@ export default function PatientsList() {
                   <TableCell>{patient.unit}</TableCell>
                   <TableCell className="capitalize text-muted-foreground">{patient.category.split('_').join(' ')}</TableCell>
                   <TableCell className="text-right">
-                    <div className="flex gap-2 justify-end">
-                      <Link href={`/patients/${patient.id}`}>
-                        <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary">
-                          Voir Dossier
-                        </Button>
-                      </Link>
-                      <DeletePatientButton patientId={patient.id} patientName={`${patient.firstName} ${patient.lastName}`} />
-                    </div>
+                    <Link href={`/patients/${patient.id}`}>
+                      <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary">
+                        Voir Dossier
+                      </Button>
+                    </Link>
                   </TableCell>
                 </TableRow>
               ))
@@ -330,42 +327,3 @@ function CreatePatientDialog() {
   );
 }
 
-function DeletePatientButton({ patientId, patientName }: { patientId: number, patientName: string }) {
-  const [open, setOpen] = useState(false);
-  const { mutate, isPending } = useDeletePatient();
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="hover:bg-destructive/10 hover:text-destructive text-destructive">
-          <Trash2 className="w-4 h-4" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertCircle className="w-5 h-5" />
-            Supprimer le patient
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <p className="text-muted-foreground">
-            Êtes-vous certain de vouloir supprimer le dossier de <strong>{patientName}</strong> ? Cette action est irréversible.
-          </p>
-          <div className="flex gap-2 justify-end pt-4">
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Annuler
-            </Button>
-            <Button 
-              variant="destructive" 
-              disabled={isPending}
-              onClick={() => mutate(patientId, { onSuccess: () => setOpen(false) })}
-            >
-              {isPending ? "Suppression..." : "Supprimer"}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
