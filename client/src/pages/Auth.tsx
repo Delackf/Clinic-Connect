@@ -44,7 +44,7 @@ export default function Auth() {
         <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       </div>
 
-      <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none">
+      <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none bg-white/10 backdrop-blur-xl border border-white/20">
         <CardHeader className="space-y-4 text-center pb-8 pt-10">
           <div className="mx-auto w-24 h-24 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary/10 p-1">
             <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
