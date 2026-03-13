@@ -11,6 +11,7 @@ import { Calendar, Stethoscope, User, Pill, Loader2, X } from "lucide-react";
 import { api } from "@/hooks/use-medical";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
+import { VISIT_TYPES } from "@shared/schema";
 
 interface Visit {
   id: number;
@@ -35,6 +36,7 @@ const VISIT_TYPE_LABELS: Record<string, string> = {
 export default function Consultations() {
   const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState("");
+  const [selectedType, setSelectedType] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
 
   // Fetch all visits across all patients
@@ -63,6 +65,11 @@ export default function Consultations() {
             visitDate.getUTCDate() !== selected.getUTCDate()) {
           return false;
         }
+      }
+      
+      // Filter by visit type
+      if (selectedType && visit.type !== selectedType) {
+        return false;
       }
       
       return true;
@@ -94,7 +101,7 @@ export default function Consultations() {
       </div>
 
       <div className="bg-card p-4 rounded-xl border border-border/60 shadow-sm space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <label className="text-sm font-medium text-muted-foreground mb-1 block">Date</label>
             <Input
@@ -103,6 +110,22 @@ export default function Consultations() {
               onChange={(e) => setSelectedDate(e.target.value)}
               className="bg-muted/30 border-muted-foreground/20"
             />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-muted-foreground mb-1 block">Type de visite</label>
+            <Select value={selectedType} onValueChange={setSelectedType}>
+              <SelectTrigger className="bg-muted/30 border-muted-foreground/20">
+                <SelectValue placeholder="Tous les types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Tous les types</SelectItem>
+                {VISIT_TYPES.map(type => (
+                  <SelectItem key={type} value={type}>
+                    {VISIT_TYPE_LABELS[type] || type}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <label className="text-sm font-medium text-muted-foreground mb-1 block">Tri</label>
@@ -122,6 +145,7 @@ export default function Consultations() {
               size="sm"
               onClick={() => {
                 setSelectedDate("");
+                setSelectedType("");
                 setSortOrder("newest");
               }}
               className="w-full"
