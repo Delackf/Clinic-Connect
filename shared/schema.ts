@@ -37,7 +37,7 @@ export const patients = pgTable("patients", {
 
 export const visits = pgTable("visits", {
   id: serial("id").primaryKey(),
-  patientId: integer("patient_id").references(() => patients.id).notNull(),
+  patientId: integer("patient_id").references(() => patients.id, { onDelete: "cascade" }).notNull(),
   doctorId: integer("doctor_id").references(() => users.id).notNull(),
   date: timestamp("date").defaultNow().notNull(),
   type: text("type", { enum: VISIT_TYPES }).notNull(),
@@ -47,7 +47,7 @@ export const visits = pgTable("visits", {
 
 export const medications = pgTable("medications", {
   id: serial("id").primaryKey(),
-  visitId: integer("visit_id").references(() => visits.id).notNull(),
+  visitId: integer("visit_id").references(() => visits.id, { onDelete: "cascade" }).notNull(),
   name: text("name").notNull(),
   dosage: text("dosage").notNull(),
   duration: text("duration").notNull(),
@@ -55,7 +55,7 @@ export const medications = pgTable("medications", {
 
 export const exemptions = pgTable("exemptions", {
   id: serial("id").primaryKey(),
-  patientId: integer("patient_id").references(() => patients.id).notNull(),
+  patientId: integer("patient_id").references(() => patients.id, { onDelete: "cascade" }).notNull(),
   doctorId: integer("doctor_id").references(() => users.id).notNull(), // The doctor who proposed it
   type: text("type", { enum: EXEMPTION_TYPES }).notNull(),
   startDate: date("start_date").notNull(),
@@ -68,7 +68,7 @@ export const exemptions = pgTable("exemptions", {
 
 export const referrals = pgTable("referrals", {
   id: serial("id").primaryKey(),
-  patientId: integer("patient_id").references(() => patients.id).notNull(),
+  patientId: integer("patient_id").references(() => patients.id, { onDelete: "cascade" }).notNull(),
   doctorId: integer("doctor_id").references(() => users.id).notNull(),
   hospitalName: text("hospital_name").notNull(),
   appointmentDate: date("appointment_date").notNull(),
