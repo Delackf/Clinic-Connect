@@ -5,7 +5,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Building2, ShieldCheck, Stethoscope } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Building2, ShieldCheck } from "lucide-react";
 
 const loginSchema = z.object({
   username: z.string().min(1, "L'identifiant est requis"),
@@ -43,27 +44,23 @@ export default function Auth() {
         <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       </div>
 
-      {/* Two-column layout */}
-      <div className="w-full max-w-4xl mx-4 relative z-10 flex rounded-3xl overflow-hidden shadow-2xl h-[600px]">
-        {/* Left panel - illustration */}
-        <div className="w-1/3 bg-gradient-to-br from-blue-400 to-blue-600 flex flex-col items-center justify-center p-8 text-white">
-          <div className="mb-8">
-            <Stethoscope className="w-24 h-24" />
+      <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none bg-white/10 backdrop-blur-xl border border-white/20">
+        <CardHeader className="space-y-4 text-center pb-8 pt-10">
+          <div className="mx-auto w-24 h-24 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary/10 p-1">
+            <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
           </div>
-          <p className="text-center text-lg font-light leading-relaxed">
-            Nous au Centre Médical Militaire sommes toujours entièrement concentrés sur votre santé.
-          </p>
-        </div>
-
-        {/* Right panel - form */}
-        <div className="w-2/3 bg-white p-12 flex flex-col justify-center">
-          <div className="space-y-8">
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold text-black">Connexion</h1>
-              <p className="text-gray-600">Accédez à votre compte</p>
-            </div>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <div className="space-y-1">
+            <CardTitle className="text-2xl font-bold tracking-tight text-black font-display">
+              Centre Médical Militaire
+            </CardTitle>
+            <CardDescription className="text-base text-black">
+              Connectez-vous pour accéder au système
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="px-8 pb-10">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
                 control={form.control}
                 name="username"
@@ -71,7 +68,7 @@ export default function Auth() {
                   <FormItem>
                     <FormLabel className="text-black font-medium">Identifiant</FormLabel>
                     <FormControl>
-                      <Input placeholder="medecin.chef" {...field} className="h-11 bg-gray-50 border border-gray-300 focus:border-primary focus:ring-primary/10" />
+                      <Input placeholder="medecin.chef" {...field} className="h-11 bg-white/40 border-white/30 focus:border-primary focus:ring-primary/10" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -84,7 +81,7 @@ export default function Auth() {
                   <FormItem>
                     <FormLabel className="text-black font-medium">Mot de passe</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} className="h-11 bg-gray-50 border border-gray-300 focus:border-primary focus:ring-primary/10" />
+                      <Input type="password" placeholder="••••••••" {...field} className="h-11 bg-white/40 border-white/30 focus:border-primary focus:ring-primary/10" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -102,10 +99,13 @@ export default function Auth() {
                   </span>
                 )}
               </Button>
-              </form>
-            </Form>
-          </div>
-        </div>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+      
+      <div className="absolute bottom-6 text-center w-full text-xs text-black">
+        Système de gestion sécurisé • Accès réservé au personnel autorisé
       </div>
     </div>
   );
