@@ -50,10 +50,10 @@ export default function Auth() {
             <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-2xl font-bold tracking-tight text-primary font-display">
+            <CardTitle className="text-2xl font-bold tracking-tight text-gray-900 font-display">
               Centre Médical Militaire
             </CardTitle>
-            <CardDescription className="text-base">
+            <CardDescription className="text-base text-gray-700">
               Connectez-vous pour accéder au système
             </CardDescription>
           </div>
@@ -66,9 +66,9 @@ export default function Auth() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-foreground/80 font-medium">Identifiant</FormLabel>
+                    <FormLabel className="text-gray-800 font-medium">Identifiant</FormLabel>
                     <FormControl>
-                      <Input placeholder="medecin.chef" {...field} className="h-11 bg-muted/30 border-muted-foreground/20 focus:border-primary focus:ring-primary/10" />
+                      <Input placeholder="medecin.chef" {...field} className="h-11 bg-white/40 border-white/30 focus:border-primary focus:ring-primary/10" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -79,9 +79,9 @@ export default function Auth() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-foreground/80 font-medium">Mot de passe</FormLabel>
+                    <FormLabel className="text-gray-800 font-medium">Mot de passe</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} className="h-11 bg-muted/30 border-muted-foreground/20 focus:border-primary focus:ring-primary/10" />
+                      <Input type="password" placeholder="••••••••" {...field} className="h-11 bg-white/40 border-white/30 focus:border-primary focus:ring-primary/10" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -104,7 +104,7 @@ export default function Auth() {
         </CardContent>
       </Card>
       
-      <div className="absolute bottom-6 text-center w-full text-xs text-muted-foreground">
+      <div className="absolute bottom-6 text-center w-full text-xs text-gray-800">
         Système de gestion sécurisé • Accès réservé au personnel autorisé
       </div>
     </div>
