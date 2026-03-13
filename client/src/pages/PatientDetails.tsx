@@ -12,7 +12,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertVisitSchema, insertExemptionSchema, insertReferralSchema, EXEMPTION_TYPES, VISIT_TYPES } from "@shared/schema";
@@ -23,10 +23,6 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-
-const updatePatientImageSchema = z.object({
-  imageUrl: z.string().optional(),
-});
 
 export default function PatientDetails() {
   const [, params] = useRoute("/patients/:id");
@@ -106,12 +102,6 @@ export default function PatientDetails() {
                 </div>
               </DialogContent>
             </Dialog>
-            <Form {...useForm({ defaultValues: {} })}>
-              <form className="space-y-1">
-                <DialogFooter>
-                </DialogFooter>
-              </form>
-            </Form>
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-3">
@@ -522,6 +512,7 @@ function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, do
       onSuccess: () => {
         form.reset();
         setOfficialPdfUrl(null);
+        setOpen(false);
       },
     });
   };
@@ -604,7 +595,7 @@ function RequestExemptionDialog({ patientId, doctorId }: { patientId: number, do
             </div>
             {user?.role === 'main_doctor' && (
               <div className="space-y-2 border rounded-lg p-4">
-                <Label className="text-sm font-medium">PDF Officiel (optionnel)</Label>
+                <label className="text-sm font-medium">PDF Officiel (optionnel)</label>
                 <Input type="file" accept="application/pdf" onChange={handlePdfUpload} disabled={isUploading} />
                 {isUploading && <p className="text-sm text-muted-foreground">Téléchargement...</p>}
                 {officialPdfUrl && <p className="text-sm text-green-600">PDF téléchargé ✓</p>}
@@ -902,5 +893,3 @@ function DeletePatientDetailButton({ patientId, patientName }: { patientId: numb
     </Button>
   );
 }
-
-const Label = ({ children, ...props }: any) => <label {...props} className="text-sm font-medium">{children}</label>;
