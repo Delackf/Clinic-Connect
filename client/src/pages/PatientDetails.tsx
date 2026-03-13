@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
 import { usePatient, usePatientVisits, useCreateVisit, useUpdateVisit, useCreateExemption, useCreateReferral, useExemptions, useRefers, api } from "@/hooks/use-medical";
 import { useAuth } from "@/hooks/use-auth";
@@ -658,7 +658,7 @@ function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }
     mode: "onSubmit",
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (open && visit) {
       form.reset({
         type: visit.type || "normale",
