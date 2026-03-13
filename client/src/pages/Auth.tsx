@@ -50,10 +50,10 @@ export default function Auth() {
             <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-2xl font-bold tracking-tight text-gray-900 font-display">
+            <CardTitle className="text-2xl font-bold tracking-tight text-black font-display">
               Centre Médical Militaire
             </CardTitle>
-            <CardDescription className="text-base text-gray-700">
+            <CardDescription className="text-base text-black">
               Connectez-vous pour accéder au système
             </CardDescription>
           </div>
@@ -66,7 +66,7 @@ export default function Auth() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-gray-800 font-medium">Identifiant</FormLabel>
+                    <FormLabel className="text-black font-medium">Identifiant</FormLabel>
                     <FormControl>
                       <Input placeholder="medecin.chef" {...field} className="h-11 bg-white/40 border-white/30 focus:border-primary focus:ring-primary/10" />
                     </FormControl>
@@ -79,7 +79,7 @@ export default function Auth() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-gray-800 font-medium">Mot de passe</FormLabel>
+                    <FormLabel className="text-black font-medium">Mot de passe</FormLabel>
                     <FormControl>
                       <Input type="password" placeholder="••••••••" {...field} className="h-11 bg-white/40 border-white/30 focus:border-primary focus:ring-primary/10" />
                     </FormControl>
@@ -104,7 +104,7 @@ export default function Auth() {
         </CardContent>
       </Card>
       
-      <div className="absolute bottom-6 text-center w-full text-xs text-gray-800">
+      <div className="absolute bottom-6 text-center w-full text-xs text-black">
         Système de gestion sécurisé • Accès réservé au personnel autorisé
       </div>
     </div>
