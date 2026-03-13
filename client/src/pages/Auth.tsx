@@ -6,7 +6,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, ShieldCheck } from "lucide-react";
+import { Building2, ShieldCheck, Stethoscope, Plus } from "lucide-react";
 
 const loginSchema = z.object({
   username: z.string().min(1, "L'identifiant est requis"),
@@ -46,6 +46,12 @@ export default function Auth() {
 
       <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none bg-white/10 backdrop-blur-xl border border-white/20">
         <CardHeader className="space-y-4 text-center pb-8 pt-10">
+          {/* Icons decoration */}
+          <div className="flex justify-center items-center gap-6 mb-4">
+            <Stethoscope className="w-8 h-8 text-primary opacity-80" />
+            <Plus className="w-8 h-8 text-red-600 opacity-80 font-bold" />
+          </div>
+          
           <div className="mx-auto w-24 h-24 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary/10 p-1">
             <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
           </div>
