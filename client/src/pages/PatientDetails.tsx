@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRoute, useLocation } from "wouter";
-import { usePatient, usePatientVisits, useCreateVisit, useCreateExemption, useCreateReferral, useExemptions, useRefers, api } from "@/hooks/use-medical";
+import { usePatient, usePatientVisits, useCreateVisit, useUpdateVisit, useCreateExemption, useCreateReferral, useExemptions, useRefers, api } from "@/hooks/use-medical";
 import { useAuth } from "@/hooks/use-auth";
 import { useDeletePatient } from "@/hooks/use-patients";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,7 +16,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertVisitSchema, insertExemptionSchema, insertReferralSchema, EXEMPTION_TYPES, VISIT_TYPES } from "@shared/schema";
-import { Plus, Pill, Stethoscope, FileText, ExternalLink, Calendar, Syringe, Trash2, Camera, Loader2, Upload, AlertCircle } from "lucide-react";
+import { Plus, Pill, Stethoscope, FileText, ExternalLink, Calendar, Syringe, Trash2, Camera, Loader2, Upload, AlertCircle, Edit2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -262,6 +262,7 @@ export default function PatientDetails() {
                       Dr. {visit.doctor.fullName}
                     </CardDescription>
                   </div>
+                  <EditVisitDialog visit={visit} patientId={patient.id} />
                 </div>
               </CardHeader>
               <CardContent className="pt-6 grid md:grid-cols-2 gap-8">
@@ -628,6 +629,174 @@ function NewVisitDialog({ patientId, doctorId }: { patientId: number, doctorId: 
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
               <Button type="submit" disabled={isPending}>
                 {isPending ? "Enregistrement..." : "Enregistrer"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }) {
+  const [open, setOpen] = useState(false);
+  const { mutate, isPending } = useUpdateVisit();
+  
+  const formSchema = z.object({
+    type: z.string(),
+    symptoms: z.string().min(1, "Requis"),
+    diagnosis: z.string().min(1, "Requis"),
+    medications: z.array(z.object({
+      name: z.string().min(1, "Requis"),
+      dosage: z.string().min(1, "Requis"),
+      duration: z.string().min(1, "Requis"),
+    })).optional(),
+  });
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      type: visit.type,
+      symptoms: visit.symptoms,
+      diagnosis: visit.diagnosis,
+      medications: visit.medications || [],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "medications",
+  });
+
+  const onSubmit = (data: z.infer<typeof formSchema>) => {
+    mutate(
+      { id: visit.id, data: { type: data.type, symptoms: data.symptoms, diagnosis: data.diagnosis } },
+      {
+        onSuccess: () => {
+          setOpen(false);
+          form.reset();
+        },
+      }
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary">
+          <Edit2 className="w-4 h-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Modifier la Consultation</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-2">
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type de visite</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value || "normale"}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionner" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {VISIT_TYPES.map(t => (
+                        <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="symptoms"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Symptômes</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} className="min-h-[100px]" placeholder="Description des symptômes..." />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="diagnosis"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Diagnostic</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} className="min-h-[100px]" placeholder="Conclusion médicale..." />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="border-t border-border pt-4">
+              <div className="flex justify-between items-center mb-4">
+                <h4 className="font-medium flex items-center gap-2">
+                  <Pill className="w-4 h-4 text-primary" /> Médicaments
+                </h4>
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ name: "", dosage: "", duration: "" })}>
+                  <Plus className="w-3 h-3 mr-1" /> Ajouter
+                </Button>
+              </div>
+              
+              <div className="space-y-3">
+                {fields.map((field, index) => (
+                  <div key={field.id} className="flex gap-2 items-start">
+                    <FormField
+                      control={form.control}
+                      name={`medications.${index}.name`}
+                      render={({ field }) => (
+                        <FormItem className="flex-1">
+                          <FormControl><Input {...field} placeholder="Nom" /></FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`medications.${index}.dosage`}
+                      render={({ field }) => (
+                        <FormItem className="w-24">
+                          <FormControl><Input {...field} placeholder="Dose" /></FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`medications.${index}.duration`}
+                      render={({ field }) => (
+                        <FormItem className="w-24">
+                          <FormControl><Input {...field} placeholder="Durée" /></FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="text-destructive hover:bg-destructive/10">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+                {fields.length === 0 && <p className="text-sm text-muted-foreground text-center italic py-2">Aucun médicament prescrit</p>}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Mise à jour..." : "Enregistrer"}
               </Button>
             </div>
           </form>
