@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useRoute } from "wouter";
+import { useRoute, useLocation } from "wouter";
 import { usePatient, usePatientVisits, useCreateVisit, useCreateExemption, useCreateReferral, useExemptions, useRefers, api } from "@/hooks/use-medical";
 import { useAuth } from "@/hooks/use-auth";
+import { useDeletePatient } from "@/hooks/use-patients";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { insertVisitSchema, insertExemptionSchema, insertReferralSchema, EXEMPTION_TYPES, VISIT_TYPES } from "@shared/schema";
-import { Plus, Pill, Stethoscope, FileText, ExternalLink, Calendar, Syringe, Trash2, Camera, Loader2, Upload } from "lucide-react";
+import { Plus, Pill, Stethoscope, FileText, ExternalLink, Calendar, Syringe, Trash2, Camera, Loader2, Upload, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -230,6 +231,7 @@ export default function PatientDetails() {
               </div>
             </>
           )}
+          <DeletePatientDetailButton patientId={patient.id} patientName={`${patient.firstName} ${patient.lastName}`} />
         </div>
       </div>
 
@@ -873,6 +875,52 @@ function RequestReferralDialog({ patientId, doctorId }: { patientId: number, doc
             </Button>
           </form>
         </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeletePatientDetailButton({ patientId, patientName }: { patientId: number, patientName: string }) {
+  const [, navigate] = useLocation();
+  const [open, setOpen] = useState(false);
+  const { mutate, isPending } = useDeletePatient();
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="destructive" size="sm" className="gap-2 w-full sm:w-auto">
+          <Trash2 className="w-4 h-4" /> Supprimer le dossier
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-destructive">
+            <AlertCircle className="w-5 h-5" />
+            Supprimer le dossier patient
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            Êtes-vous certain de vouloir supprimer le dossier complet de <strong>{patientName}</strong> ? Cette action est irréversible et supprimera toutes les données associées.
+          </p>
+          <div className="flex gap-2 justify-end pt-4">
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Annuler
+            </Button>
+            <Button 
+              variant="destructive" 
+              disabled={isPending}
+              onClick={() => mutate(patientId, { 
+                onSuccess: () => {
+                  setOpen(false);
+                  navigate("/patients");
+                } 
+              })}
+            >
+              {isPending ? "Suppression..." : "Supprimer définitivement"}
+            </Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );
