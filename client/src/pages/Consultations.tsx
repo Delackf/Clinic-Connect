@@ -34,8 +34,7 @@ const VISIT_TYPE_LABELS: Record<string, string> = {
 
 export default function Consultations() {
   const { user } = useAuth();
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
 
   // Fetch all visits across all patients
@@ -54,17 +53,16 @@ export default function Consultations() {
       // Main doctor sees all, others see only their own
       if (user?.role !== "main_doctor" && visit.doctorId !== user?.id) return false;
       
-      // Filter by date range
-      const visitDate = new Date(visit.date);
-      if (startDate) {
-        const start = new Date(startDate);
-        start.setHours(0, 0, 0, 0);
-        if (visitDate < start) return false;
-      }
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        if (visitDate > end) return false;
+      // Filter by selected date (single day)
+      if (selectedDate) {
+        const visitDate = new Date(visit.date);
+        const selected = new Date(selectedDate);
+        // Compare only the year, month, and day
+        if (visitDate.getUTCFullYear() !== selected.getUTCFullYear() ||
+            visitDate.getUTCMonth() !== selected.getUTCMonth() ||
+            visitDate.getUTCDate() !== selected.getUTCDate()) {
+          return false;
+        }
       }
       
       return true;
@@ -96,22 +94,13 @@ export default function Consultations() {
       </div>
 
       <div className="bg-card p-4 rounded-xl border border-border/60 shadow-sm space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="text-sm font-medium text-muted-foreground mb-1 block">À partir du</label>
+            <label className="text-sm font-medium text-muted-foreground mb-1 block">Date</label>
             <Input
               type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="bg-muted/30 border-muted-foreground/20"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-muted-foreground mb-1 block">Jusqu'au</label>
-            <Input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
               className="bg-muted/30 border-muted-foreground/20"
             />
           </div>
@@ -132,8 +121,7 @@ export default function Consultations() {
               variant="outline"
               size="sm"
               onClick={() => {
-                setStartDate("");
-                setEndDate("");
+                setSelectedDate("");
                 setSortOrder("newest");
               }}
               className="w-full"
