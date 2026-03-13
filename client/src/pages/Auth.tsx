@@ -44,15 +44,20 @@ export default function Auth() {
         <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       </div>
 
-      <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none bg-white/10 backdrop-blur-xl border border-white/20">
-        <CardHeader className="space-y-4 text-center pb-8 pt-10">
-          {/* Icons decoration */}
-          <div className="flex justify-center items-center gap-6 mb-4">
-            <Stethoscope className="w-8 h-8 text-primary opacity-80" />
-            <Plus className="w-8 h-8 text-red-600 opacity-80 font-bold" />
+      <Card className="w-full max-w-md mx-4 relative z-10 shadow-2xl border-none bg-white/10 backdrop-blur-xl border border-white/20 overflow-visible">
+        <CardHeader className="space-y-4 text-center pb-8 pt-16 relative">
+          {/* Stethoscope - left side, partially outside */}
+          <div className="absolute -left-16 top-8 text-primary opacity-70">
+            <Stethoscope className="w-32 h-32 drop-shadow-lg" />
           </div>
           
-          <div className="mx-auto w-24 h-24 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary/10 p-1">
+          {/* Red Cross - right side, partially outside */}
+          <div className="absolute -right-12 top-12 text-red-600 opacity-75">
+            <Plus className="w-24 h-24 drop-shadow-lg font-bold" strokeWidth={3} />
+          </div>
+          
+          {/* Logo in center */}
+          <div className="mx-auto w-24 h-24 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary/10 p-1 relative z-20">
             <img src={logoImg} alt="Logo" className="w-full h-full object-contain" />
           </div>
           <div className="space-y-1">
