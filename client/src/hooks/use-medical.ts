@@ -131,17 +131,20 @@ export function useUpdateVisit() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: z.infer<typeof api.visits.update.input> }) => {
+    mutationFn: async ({ id, data, patientId }: { id: number; data: z.infer<typeof api.visits.update.input>; patientId?: number }) => {
       const res = await fetch(api.visits.update.path.replace(':id', id.toString()), {
         method: api.visits.update.method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Failed to update visit");
-      return api.visits.update.responses[200].parse(await res.json());
+      if (!res.ok) throw new Error("Échec de la mise à jour");
+      return { data: api.visits.update.responses[200].parse(await res.json()), patientId };
     },
-    onSuccess: () => {
+    onSuccess: ({ patientId }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/visits"] });
+      if (patientId) {
+        queryClient.invalidateQueries({ queryKey: [api.visits.listByPatient.path, patientId] });
+      }
       toast({ title: "Consultation modifiée", description: "Les informations ont été mises à jour." });
     },
     onError: (error) => {

@@ -670,7 +670,7 @@ function EditVisitDialog({ visit, patientId }: { visit: any, patientId: number }
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
     mutate(
-      { id: visit.id, data: { type: data.type, symptoms: data.symptoms, diagnosis: data.diagnosis } },
+      { id: visit.id, data: { type: data.type, symptoms: data.symptoms, diagnosis: data.diagnosis }, patientId },
       {
         onSuccess: () => {
           setOpen(false);
