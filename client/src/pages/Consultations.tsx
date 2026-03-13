@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Calendar, Stethoscope, User, Pill, Loader2 } from "lucide-react";
+import { Calendar, Stethoscope, User, Pill, Loader2, X } from "lucide-react";
 import { api } from "@/hooks/use-medical";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
@@ -30,6 +34,9 @@ const VISIT_TYPE_LABELS: Record<string, string> = {
 
 export default function Consultations() {
   const { user } = useAuth();
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
 
   // Fetch all visits across all patients
   const { data: visits = [], isLoading } = useQuery({
@@ -41,16 +48,31 @@ export default function Consultations() {
     },
   });
 
-  // Sort by date (newest first) and filter by current doctor if not main doctor
-  const sortedVisits = [...visits]
-    .sort(
-      (a, b) =>
-        new Date(b.date).getTime() - new Date(a.date).getTime()
-    )
+  // Filter and sort visits
+  const filteredVisits = [...visits]
     .filter((visit) => {
       // Main doctor sees all, others see only their own
-      if (user?.role === "main_doctor") return true;
-      return visit.doctorId === user?.id;
+      if (user?.role !== "main_doctor" && visit.doctorId !== user?.id) return false;
+      
+      // Filter by date range
+      const visitDate = new Date(visit.date);
+      if (startDate) {
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        if (visitDate < start) return false;
+      }
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        if (visitDate > end) return false;
+      }
+      
+      return true;
+    })
+    .sort((a, b) => {
+      const timeA = new Date(a.date).getTime();
+      const timeB = new Date(b.date).getTime();
+      return sortOrder === "newest" ? timeB - timeA : timeA - timeB;
     });
 
   if (isLoading) {
@@ -69,11 +91,61 @@ export default function Consultations() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Consultations</h1>
         <p className="text-muted-foreground mt-2">
-          Liste complète des consultations médicales ({sortedVisits.length})
+          Liste complète des consultations médicales ({filteredVisits.length})
         </p>
       </div>
 
-      {sortedVisits.length === 0 ? (
+      <div className="bg-card p-4 rounded-xl border border-border/60 shadow-sm space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div>
+            <label className="text-sm font-medium text-muted-foreground mb-1 block">À partir du</label>
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="bg-muted/30 border-muted-foreground/20"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-muted-foreground mb-1 block">Jusqu'au</label>
+            <Input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="bg-muted/30 border-muted-foreground/20"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-muted-foreground mb-1 block">Tri</label>
+            <Select value={sortOrder} onValueChange={(value) => setSortOrder(value as "newest" | "oldest")}>
+              <SelectTrigger className="bg-muted/30 border-muted-foreground/20">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Plus récent</SelectItem>
+                <SelectItem value="oldest">Plus ancien</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-end">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setStartDate("");
+                setEndDate("");
+                setSortOrder("newest");
+              }}
+              className="w-full"
+            >
+              <X className="w-4 h-4 mr-1" />
+              Réinitialiser
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {filteredVisits.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Stethoscope className="w-12 h-12 text-muted-foreground/50 mb-3" />
@@ -84,7 +156,7 @@ export default function Consultations() {
         </Card>
       ) : (
         <div className="grid gap-4">
-          {sortedVisits.map((visit: Visit) => (
+          {filteredVisits.map((visit: Visit) => (
             <Link key={visit.id} to={`/patients/${visit.patientId}`}>
               <Card className="hover:shadow-lg transition-shadow cursor-pointer">
                 <CardHeader className="pb-3">
